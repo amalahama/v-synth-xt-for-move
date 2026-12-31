@@ -1,0 +1,1525 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>V-Synth XT — Schwung Remote UI</title>
+<style>
+  /* Exact palettes from biggator6/vsynth-emu UiSkin.cpp */
+  :root, [data-skin="dark"] {
+    color-scheme: dark;
+    --ground: #141518; --header: #0F1012; --panel: #1C1E22; --raised: #24272D;
+    --lower: #1A1C20; --field: #0F1012; --edge: #2C2F36; --divider: #2A2D33; --track: #33363D;
+    --text: #ECEDEF; --label: #A3A8B2; --muted: #8E949F; --dim: #6B717C;
+    --accent: #F5A524; --mod: #46C2E0; --ready: #5FD28B; --warn: #E8743B;
+    --on-lit: #141518; --wkey: #C9CCD2; --bkey: #141518;
+    --osc1: #F5A524; --osc2: #FF6B8A; --bmod: #B9A3FF; --cosm1: #5B8CFF; --cosm2: #A8D34B; --amp: #C9CCD2;
+  }
+  [data-skin="light"] {
+    color-scheme: light;
+    --ground: #ECEEF1; --header: #E1E4E9; --panel: #FFFFFF; --raised: #D3D8E0;
+    --lower: #F6F7F9; --field: #F0F2F5; --edge: #C9CED6; --divider: #CDD2DA; --track: #C3C8D1;
+    --text: #1A1C20; --label: #454B56; --muted: #535A66; --dim: #7A818D;
+    --accent: #8F5400; --mod: #006A82; --ready: #14693A; --warn: #A83A0C;
+    --on-lit: #FFFFFF; --wkey: #FFFFFF; --bkey: #24272D;
+    --osc1: #8F5400; --osc2: #B82249; --bmod: #6845C4; --cosm1: #2152CC; --cosm2: #466B00; --amp: #565D68;
+  }
+  [data-skin="contrast"] {
+    color-scheme: dark;
+    --ground: #000000; --header: #000000; --panel: #0A0A0B; --raised: #2A2B2E;
+    --lower: #000000; --field: #000000; --edge: #8A8D94; --divider: #5C5F66; --track: #5C5F66;
+    --text: #FFFFFF; --label: #E8EAED; --muted: #D0D3D8; --dim: #A6A9B0;
+    --accent: #FFC21A; --mod: #5CE6FF; --ready: #74FFA6; --warn: #FF9A5C;
+    --on-lit: #000000; --wkey: #FFFFFF; --bkey: #000000;
+    --osc1: #FFC21A; --osc2: #FF93A9; --bmod: #CFC0FF; --cosm1: #86B2FF; --cosm2: #C4F25A; --amp: #E8EAED;
+  }
+
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  html, body {
+    margin: 0; padding: 0; background: var(--ground); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 12px; line-height: 1.25; overflow-x: hidden;
+  }
+  .app { max-width: 1220px; margin: 0 auto; display: flex; flex-direction: column; min-height: 100vh; }
+
+  /* ── Header (48px) ─────────────────────────────────────────── */
+  .header {
+    height: 48px; background: var(--header); border-bottom: 1px solid var(--edge);
+    display: flex; align-items: center; gap: 10px; padding: 0 12px; flex-wrap: nowrap;
+  }
+  .brand { display: flex; flex-direction: column; min-width: 112px; }
+  .brand .title { font-weight: 800; font-size: 13px; letter-spacing: 0.08em; color: var(--text); }
+  .brand .sub { font-size: 9px; color: var(--muted); letter-spacing: 0.06em; }
+  .badge {
+    font-size: 10px; font-weight: 700; padding: 3px 7px; border-radius: 4px;
+    background: var(--raised); color: var(--accent); border: 1px solid var(--edge); letter-spacing: 0.05em;
+  }
+  .patch-box {
+    flex: 1; min-width: 220px; max-width: 420px; height: 34px; background: var(--field);
+    border: 1px solid var(--edge); border-radius: 5px; display: flex; align-items: center; gap: 4px; padding: 0 4px;
+  }
+  .patch-btn {
+    width: 24px; height: 24px; border: 0; border-radius: 4px; background: var(--raised);
+    color: var(--text); cursor: pointer; font-weight: 700; font-size: 13px;
+  }
+  .patch-btn:hover { background: var(--accent); color: var(--on-lit); }
+  .patch-info { flex: 1; min-width: 0; cursor: pointer; padding: 0 6px; overflow: hidden; }
+  .patch-name { font-weight: 700; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .patch-meta { font-size: 9px; color: var(--muted); }
+  .patch-meta.loading { color: var(--warn); font-weight: 700; }
+  .pill {
+    height: 26px; padding: 0 9px; border-radius: 4px; border: 1px solid var(--edge);
+    background: var(--raised); color: var(--label); cursor: pointer; font-size: 10px; font-weight: 700;
+    letter-spacing: 0.04em; display: inline-flex; align-items: center; gap: 5px;
+  }
+  .pill.on { background: var(--accent); color: var(--on-lit); border-color: var(--accent); }
+  .pill.ready { color: var(--ready); cursor: default; }
+  .pill.warn:hover { background: var(--warn); color: var(--on-lit); border-color: var(--warn); }
+  .tempo-box {
+    background: var(--field); border: 1px solid var(--edge); border-radius: 4px;
+    padding: 3px 8px; text-align: center; min-width: 66px;
+  }
+  .tempo-box .lbl { font-size: 8px; color: var(--muted); letter-spacing: 0.06em; }
+  .tempo-box .val { font-size: 12px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+
+  /* ── Page Bar (34px) ───────────────────────────────────────── */
+  .pagebar {
+    height: 34px; background: var(--panel); border-bottom: 1px solid var(--edge);
+    display: flex; align-items: center; gap: 4px; padding: 0 12px;
+  }
+  .tab {
+    height: 24px; padding: 0 12px; border-radius: 4px; border: 1px solid transparent;
+    background: transparent; color: var(--label); font-weight: 700; font-size: 10px;
+    letter-spacing: 0.06em; cursor: pointer;
+  }
+  .tab:hover { color: var(--text); background: var(--raised); }
+  .tab.active { background: var(--accent); color: var(--on-lit); }
+  .spacer { flex: 1; }
+  select.mini {
+    background: var(--field); color: var(--text); border: 1px solid var(--edge);
+    border-radius: 4px; height: 22px; font-size: 10px; padding: 0 4px; outline: none;
+  }
+
+  /* ── Signal Path Strip (52px) ──────────────────────────────── */
+  .path {
+    height: 52px; background: var(--ground); display: flex; align-items: center;
+    gap: 6px; padding: 0 12px; border-bottom: 1px solid var(--divider); overflow-x: auto;
+  }
+  .pblock {
+    height: 34px; min-width: 78px; padding: 0 10px; border-radius: 5px;
+    background: var(--panel); border: 1.5px solid var(--edge); color: var(--text);
+    cursor: pointer; display: flex; flex-direction: column; justify-content: center;
+    transition: transform 0.08s ease;
+  }
+  .pblock .n { font-weight: 800; font-size: 10px; letter-spacing: 0.05em; }
+  .pblock .s { font-size: 9px; color: var(--muted); }
+  .pblock.selected { background: var(--blk-c); color: var(--on-lit); border-color: var(--blk-c); }
+  .pblock.selected .s { color: var(--on-lit); opacity: 0.85; }
+  .pblock.off { opacity: 0.45; }
+  .arrow { color: var(--dim); font-size: 11px; }
+  .struct-box {
+    margin-left: auto; display: flex; align-items: center; gap: 8px;
+    background: var(--panel); border: 1px solid var(--edge); border-radius: 5px; padding: 3px 8px;
+  }
+
+  /* ── Pages ─────────────────────────────────────────────────── */
+  .page { display: none; padding: 8px 12px; flex: 1; }
+  .page.active { display: block; }
+
+  /* ── Rack (SYNTH) ──────────────────────────────────────────── */
+  .rack {
+    display: grid; grid-template-columns: 178px 1fr 1fr 222px; gap: 8px; margin-bottom: 8px;
+  }
+  @media (max-width: 980px) { .rack { grid-template-columns: 1fr 1fr; } }
+  .card {
+    background: var(--panel); border: 1px solid var(--edge); border-radius: 6px;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .card-head {
+    height: 26px; padding: 0 8px; display: flex; align-items: center; gap: 6px;
+    background: var(--raised); border-bottom: 1px solid var(--divider);
+  }
+  .dot { width: 8px; height: 8px; border-radius: 2px; background: var(--accent); flex-shrink: 0; }
+  .card-title { font-weight: 800; font-size: 10px; letter-spacing: 0.06em; color: var(--text); }
+  .card-head .right { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+  .card-body { padding: 8px; flex: 1; }
+  .sw {
+    font-size: 9px; font-weight: 800; padding: 2px 6px; border-radius: 3px; cursor: pointer;
+    border: 1px solid var(--edge); background: var(--field); color: var(--dim);
+  }
+  .sw.on { background: var(--blk-c, var(--accent)); color: var(--on-lit); border-color: transparent; }
+  .col-stack { display: flex; flex-direction: column; gap: 8px; }
+
+  /* ── Knobs ─────────────────────────────────────────────────── */
+  .kgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 4px; }
+  .kgrid.c3 { grid-template-columns: repeat(3, 1fr); }
+  .kgrid.c5 { grid-template-columns: repeat(5, 1fr); }
+  .kgrid.c6 { grid-template-columns: repeat(6, 1fr); }
+  .kgrid.c8 { grid-template-columns: repeat(8, 1fr); }
+  .knob-wrap {
+    display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: ns-resize; padding: 2px 0;
+  }
+  .knob-wrap:focus { outline: 1px solid var(--accent); border-radius: 4px; }
+  .knob-lbl { font-size: 9px; color: var(--label); font-weight: 600; letter-spacing: 0.03em; white-space: nowrap; }
+  .knob-val { font-size: 9px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .row-ctrl { display: flex; align-items: center; gap: 4px; margin-bottom: 6px; flex-wrap: nowrap; overflow-x: auto; }
+  .row-ctrl label { font-size: 8.5px; color: var(--muted); font-weight: 700; flex-shrink: 0; }
+  .osc-viz {
+    width: 100%; height: 48px; background: var(--field); border: 1px solid var(--edge);
+    border-radius: 4px; margin-bottom: 8px; display: block;
+  }
+
+  /* ── Time Trip Pad ─────────────────────────────────────────── */
+  .trip-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .trip-pad {
+    width: 148px; height: 148px; border-radius: 50%; background: var(--field);
+    border: 2px solid var(--edge); position: relative; cursor: crosshair; touch-action: none;
+    background-image: radial-gradient(circle, var(--raised) 1px, transparent 1px);
+  }
+  .trip-ring {
+    position: absolute; inset: 18px; border-radius: 50%; border: 1px dashed var(--divider); pointer-events: none;
+  }
+  .trip-cross-h, .trip-cross-v { position: absolute; background: var(--divider); pointer-events: none; }
+  .trip-cross-h { left: 10px; right: 10px; top: 50%; height: 1px; }
+  .trip-cross-v { top: 10px; bottom: 10px; left: 50%; width: 1px; }
+  .trip-dot {
+    width: 14px; height: 14px; border-radius: 50%; background: var(--accent);
+    border: 2px solid var(--text); position: absolute; transform: translate(-50%, -50%);
+    pointer-events: none; box-shadow: 0 0 10px rgba(245,165,36,0.6);
+  }
+
+  /* ── Lower Panel ───────────────────────────────────────────── */
+  .lower {
+    display: grid; grid-template-columns: 140px 1fr; gap: 8px;
+    background: var(--lower); border: 1px solid var(--edge); border-radius: 6px; padding: 6px 8px;
+    min-height: 112px;
+  }
+  .lower-nav { display: flex; flex-direction: column; gap: 4px; border-right: 1px solid var(--divider); padding-right: 8px; }
+  .lnav {
+    height: 28px; text-align: left; padding: 0 10px; border-radius: 4px; border: 0;
+    background: transparent; color: var(--label); font-weight: 700; font-size: 10px; letter-spacing: 0.05em; cursor: pointer;
+  }
+  .lnav:hover { background: var(--raised); color: var(--text); }
+  .lnav.active { background: var(--raised); color: var(--accent); border-left: 3px solid var(--accent); }
+  .viz-box { background: var(--field); border: 1px solid var(--edge); border-radius: 4px; padding: 4px; }
+
+  /* ── Patches Browser ───────────────────────────────────────── */
+  .bank-tabs { display: flex; gap: 6px; margin-bottom: 8px; align-items: center; flex-wrap: wrap; }
+  .search {
+    flex: 1; min-width: 180px; height: 28px; background: var(--field); color: var(--text);
+    border: 1px solid var(--edge); border-radius: 4px; padding: 0 10px; font-size: 12px;
+  }
+  .patch-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+    gap: 5px; max-height: 460px; overflow-y: auto; padding-right: 4px;
+  }
+  .pitem {
+    background: var(--panel); border: 1px solid var(--edge); border-radius: 4px;
+    padding: 6px 8px; cursor: pointer; display: flex; gap: 6px; align-items: center;
+  }
+  .pitem:hover { border-color: var(--accent); background: var(--raised); }
+  .pitem.active { background: var(--accent); color: var(--on-lit); border-color: var(--accent); font-weight: 700; }
+  .pitem .num { font-size: 10px; opacity: 0.7; font-variant-numeric: tabular-nums; min-width: 24px; }
+  .pitem .nm { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ── Footer Keyboard (46px, always visible) ────────────────── */
+  .footer {
+    height: 46px; background: var(--header); border-top: 1px solid var(--edge);
+    display: flex; align-items: stretch; padding: 3px 12px; gap: 10px; margin-top: auto;
+    position: sticky; bottom: 0; z-index: 10;
+  }
+  .footer.hidden { display: none; }
+  .fkey-info { width: 150px; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+  .kbd { flex: 1; display: flex; position: relative; height: 38px; border-radius: 3px; overflow: hidden; border: 1px solid var(--edge); touch-action: none; }
+  .wk {
+    flex: 1; background: var(--wkey); border-right: 1px solid #0004; cursor: pointer; position: relative;
+  }
+  .wk.down { background: var(--accent); }
+  .bk {
+    position: absolute; top: 0; height: 60%; width: 2.3%; background: var(--bkey);
+    border: 1px solid #0008; border-top: 0; border-radius: 0 0 2px 2px; z-index: 2; cursor: pointer; transform: translateX(-50%);
+  }
+  .bk.down { background: var(--mod); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  @media (max-width: 820px) { .grid2, .grid3 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body data-skin="dark">
+<div class="app">
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="brand">
+      <div class="title">V-SYNTH XT</div>
+      <div class="sub">SCHWUNG · 3-CORE ARM64</div>
+    </div>
+    <span class="badge">V-SYNTH</span>
+    <div class="patch-box">
+      <button class="patch-btn" id="btnPrev" title="Previous Patch">‹</button>
+      <div class="patch-info" id="patchBoxBtn" title="Browse all 512 factory patches">
+        <div class="patch-name" id="patchName">001 · Da 'V' Code</div>
+        <div class="patch-meta" id="patchMeta">Bank A · Ready</div>
+      </div>
+      <button class="patch-btn" id="btnNext" title="Next Patch">›</button>
+    </div>
+    <div class="tempo-box">
+      <div class="lbl">TEMPO</div>
+      <div class="val" id="tempoDisp">120.0</div>
+    </div>
+    <button class="pill on" id="btnFx">FX ON</button>
+    <span class="pill ready" id="cpuPill">CPU 0.0%</span>
+    <button class="pill warn" id="btnPanic" title="All Notes Off">PANIC</button>
+  </header>
+
+  <!-- PAGE BAR -->
+  <nav class="pagebar">
+    <button class="tab active" data-page="synth">SYNTH</button>
+    <button class="tab" data-page="mod">MODULATION</button>
+    <button class="tab" data-page="fx">FX</button>
+    <button class="tab" data-page="play">PLAY</button>
+    <button class="tab" data-page="samples">SAMPLES</button>
+    <button class="tab" data-page="patches">PATCHES</button>
+    <span class="spacer"></span>
+    <select class="mini" id="skinSel" title="Skin">
+      <option value="dark">Dark</option>
+      <option value="light">Light</option>
+      <option value="contrast">Contrast</option>
+    </select>
+    <button class="pill on" id="btnKbd">Keys</button>
+  </nav>
+
+  <!-- SIGNAL PATH STRIP -->
+  <div class="path" id="pathStrip">
+    <div class="pblock selected" data-blk="osc1" style="--blk-c:var(--osc1)"><span class="n">OSC 1</span><span class="s" id="psOsc1">PCM</span></div>
+    <span class="arrow">→</span>
+    <div class="pblock" data-blk="osc2" style="--blk-c:var(--osc2)"><span class="n">OSC 2</span><span class="s" id="psOsc2">OFF</span></div>
+    <span class="arrow">→</span>
+    <div class="pblock" data-blk="mod" style="--blk-c:var(--bmod)"><span class="n">MOD</span><span class="s" id="psMod">MIX</span></div>
+    <span class="arrow">→</span>
+    <div class="pblock" data-blk="cosm1" style="--blk-c:var(--cosm1)"><span class="n">COSM 1</span><span class="s" id="psC1">TVF</span></div>
+    <span class="arrow">→</span>
+    <div class="pblock" data-blk="cosm2" style="--blk-c:var(--cosm2)"><span class="n">COSM 2</span><span class="s" id="psC2">OFF</span></div>
+    <span class="arrow">→</span>
+    <div class="pblock" data-blk="amp" style="--blk-c:var(--amp)"><span class="n">AMP</span><span class="s" id="psAmp">TVA</span></div>
+    <span class="arrow">→</span>
+    <button class="pill" data-jump="fx" id="psFx">ESP4 FX</button>
+    <div class="struct-box">
+      <svg id="structSvg" width="84" height="30" viewBox="0 0 84 30"></svg>
+      <select class="mini" id="structSel"></select>
+    </div>
+  </div>
+
+  <!-- PAGE: SYNTH -->
+  <section class="page active" id="page-synth">
+    <div class="rack">
+      <!-- Time Trip Column -->
+      <div class="card">
+        <div class="card-head"><span class="dot"></span><span class="card-title">TIME TRIP</span>
+          <div class="right"><button class="sw" id="btnTripReset">RST</button></div>
+        </div>
+        <div class="card-body trip-wrap">
+          <div class="trip-pad" id="tripPad">
+            <div class="trip-ring"></div>
+            <div class="trip-cross-h"></div>
+            <div class="trip-cross-v"></div>
+            <div class="trip-dot" id="tripDot" style="left:50%;top:50%"></div>
+          </div>
+          <div class="kgrid c3" style="width:100%" id="tripKnobs"></div>
+        </div>
+      </div>
+
+      <!-- OSC 1 -->
+      <div class="card" style="--blk-c:var(--osc1)">
+        <div class="card-head"><span class="dot" style="background:var(--osc1)"></span><span class="card-title">OSC 1</span>
+          <div class="right"><button class="sw" data-toggle="osc1_on" id="swOsc1">ON</button></div>
+        </div>
+        <div class="card-body">
+          <div class="row-ctrl">
+            <label>TP</label><select class="mini" data-sel="osc1_type"></select>
+            <label>WV</label><select class="mini" data-sel="osc1_wave"></select>
+            <button class="sw" data-toggle="osc1_vari">VARI</button>
+            <button class="sw" data-toggle="osc1_robot">ROB</button>
+            <button class="sw" data-toggle="osc1_loop">LOOP</button>
+            <button class="sw" data-toggle="osc1_sync">SYNC</button>
+          </div>
+          <svg id="osc1Svg" class="osc-viz" viewBox="0 0 280 48" preserveAspectRatio="none"></svg>
+          <div class="kgrid" id="osc1Knobs"></div>
+        </div>
+      </div>
+
+      <!-- OSC 2 -->
+      <div class="card" style="--blk-c:var(--osc2)">
+        <div class="card-head"><span class="dot" style="background:var(--osc2)"></span><span class="card-title">OSC 2</span>
+          <div class="right"><button class="sw" data-toggle="osc2_on" id="swOsc2">OFF</button></div>
+        </div>
+        <div class="card-body">
+          <div class="row-ctrl">
+            <label>TP</label><select class="mini" data-sel="osc2_type"></select>
+            <label>WV</label><select class="mini" data-sel="osc2_wave"></select>
+            <button class="sw" data-toggle="osc2_vari">VARI</button>
+            <button class="sw" data-toggle="osc2_robot">ROB</button>
+            <button class="sw" data-toggle="osc2_loop">LOOP</button>
+            <button class="sw" data-toggle="osc2_sync">SYNC</button>
+          </div>
+          <svg id="osc2Svg" class="osc-viz" viewBox="0 0 280 48" preserveAspectRatio="none"></svg>
+          <div class="kgrid" id="osc2Knobs"></div>
+        </div>
+      </div>
+
+      <!-- Right Column: COSM1 / COSM2 / AMP -->
+      <div class="col-stack">
+        <div class="card" style="--blk-c:var(--cosm1)">
+          <div class="card-head"><span class="dot" style="background:var(--cosm1)"></span><span class="card-title">COSM 1</span>
+            <div class="right"><select class="mini" data-sel="c1_type"></select><button class="sw" data-toggle="c1_on">OFF</button></div>
+          </div>
+          <div class="card-body" style="padding:6px">
+            <svg id="c1Svg" width="100%" height="34" viewBox="0 0 200 34" class="viz-box" style="margin-bottom:4px"></svg>
+            <div class="kgrid c3" id="c1Knobs"></div>
+          </div>
+        </div>
+        <div class="card" style="--blk-c:var(--cosm2)">
+          <div class="card-head"><span class="dot" style="background:var(--cosm2)"></span><span class="card-title">COSM 2</span>
+            <div class="right"><select class="mini" data-sel="c2_type"></select><button class="sw" data-toggle="c2_on">OFF</button></div>
+          </div>
+          <div class="card-body" style="padding:6px">
+            <svg id="c2Svg" width="100%" height="34" viewBox="0 0 200 34" class="viz-box" style="margin-bottom:4px"></svg>
+            <div class="kgrid c3" id="c2Knobs"></div>
+          </div>
+        </div>
+        <div class="card" style="--blk-c:var(--amp)">
+          <div class="card-head"><span class="dot" style="background:var(--amp)"></span><span class="card-title">AMP / TVA</span>
+            <div class="right"><button class="sw" data-toggle="tva_on">OFF</button></div>
+          </div>
+          <div class="card-body" style="padding:6px">
+            <div class="kgrid c3" id="ampKnobs"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LOWER PANEL -->
+    <div class="lower">
+      <div class="lower-nav">
+        <button class="lnav active" data-low="selected">SELECTED</button>
+        <button class="lnav" data-low="details">DETAILS</button>
+        <button class="lnav" data-low="envs">ENVELOPES</button>
+        <button class="lnav" data-low="lfos">LFOs</button>
+      </div>
+      <div id="lowerBody"></div>
+    </div>
+  </section>
+
+  <!-- PAGE: MODULATION -->
+  <section class="page" id="page-mod">
+    <div class="grid2" style="margin-bottom:8px">
+      <div class="card" style="--blk-c:var(--osc1)"><div class="card-head"><span class="dot" style="background:var(--osc1)"></span><span class="card-title">OSC 1 ENVELOPES &amp; LFO 1</span></div><div class="card-body" id="modOsc1"></div></div>
+      <div class="card" style="--blk-c:var(--osc2)"><div class="card-head"><span class="dot" style="background:var(--osc2)"></span><span class="card-title">OSC 2 ENVELOPES &amp; LFO 2</span></div><div class="card-body" id="modOsc2"></div></div>
+    </div>
+    <div class="grid3">
+      <div class="card" style="--blk-c:var(--cosm1)"><div class="card-head"><span class="dot" style="background:var(--cosm1)"></span><span class="card-title">COSM 1 ENV &amp; LFO 3</span></div><div class="card-body" id="modC1"></div></div>
+      <div class="card" style="--blk-c:var(--cosm2)"><div class="card-head"><span class="dot" style="background:var(--cosm2)"></span><span class="card-title">COSM 2 ENV &amp; LFO 4</span></div><div class="card-body" id="modC2"></div></div>
+      <div class="card" style="--blk-c:var(--amp)"><div class="card-head"><span class="dot" style="background:var(--amp)"></span><span class="card-title">TVA LFO 5 &amp; MOD</span></div><div class="card-body" id="modTva"></div></div>
+    </div>
+  </section>
+
+  <!-- PAGE: FX -->
+  <section class="page" id="page-fx">
+    <div class="grid2">
+      <div class="card">
+        <div class="card-head"><span class="dot"></span><span class="card-title">ESP4 EFFECTS ENGINE (ARM64 JIT · CORE 2)</span>
+          <div class="right"><button class="sw" data-toggle="fx_en">ON</button></div>
+        </div>
+        <div class="card-body"><div class="kgrid c4" id="fxKnobs"></div></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="dot" style="background:var(--ready)"></span><span class="card-title">TELEMETRY &amp; ENGINE STATUS</span></div>
+        <div class="card-body" style="font-variant-numeric:tabular-nums;line-height:1.8">
+          <div>Status: <strong id="telStatus">—</strong></div>
+          <div>3-Core CPU: <strong id="telCpu">—</strong></div>
+          <div>Audio Underruns: <strong id="telOvr">—</strong></div>
+          <div>Wave Cache Hits: <strong id="telCache">—</strong></div>
+          <div>Loaded Patches: <strong id="telCount">512</strong></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE: PLAY -->
+  <section class="page" id="page-play">
+    <div class="grid2">
+      <div class="card">
+        <div class="card-head"><span class="dot"></span><span class="card-title">VOICE, PORTAMENTO &amp; TUNING</span></div>
+        <div class="card-body"><div class="kgrid c5" id="voiceKnobs"></div></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="dot" style="background:var(--mod)"></span><span class="card-title">ARPEGGIATOR &amp; MULTI STEP MOD</span></div>
+        <div class="card-body"><div class="kgrid c5" id="arpKnobs"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE: SAMPLES (VariPhrase Acoustic Wave Design) -->
+  <section class="page" id="page-samples">
+    <div class="grid2" style="margin-bottom:8px">
+      <div class="card" style="--blk-c:var(--osc1)">
+        <div class="card-head"><span class="dot" style="background:var(--osc1)"></span><span class="card-title">OSC 1 WAVE</span>
+          <span id="sInfo1" style="font-size:9px;color:var(--muted);margin-left:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Factory / Analog</span>
+          <div class="right">
+            <button class="sw" id="btnSave1" title="Save V-Synth WAV with VariPhrase chunks to Samples/VXT/">SAVE</button>
+            <button class="sw" id="btnRev1" title="Revert to original file">REV</button>
+            <button class="sw" id="btnTrunc1" title="Truncate sample to Start..LoopEnd">TRUNC</button>
+            <button class="sw" id="btnReenc1">RE-ENC</button>
+            <button class="sw" id="btnClear1">CLR</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <svg id="waveBig1" class="osc-viz" style="height:88px;cursor:crosshair" viewBox="0 0 420 88"></svg>
+          <div class="row-ctrl" style="margin-bottom:5px">
+            <button class="sw" id="wZoomOut1">-</button>
+            <button class="sw" id="wZoomIn1">+</button>
+            <button class="sw" id="wFit1">FIT</button>
+            <button class="sw" id="evPrev1">PREV</button>
+            <button class="sw" id="evNext1">NEXT</button>
+            <button class="sw" id="evAdd1" style="color:var(--ready)">+EV</button>
+            <button class="sw" id="evDel1" style="color:var(--warn)">-EV</button>
+            <span id="evInfo1" style="font-size:9px;color:var(--mod);margin-left:auto;font-variant-numeric:tabular-nums">0 ev · 1×</span>
+          </div>
+          <div class="row-ctrl">
+            <label>ENC</label><select class="mini" data-sel="osc1_enc"></select>
+            <label>PLAY</label><select class="mini" data-sel="osc1_play"></select>
+            <label>LOOP</label><select class="mini" data-sel="osc1_lmod"></select>
+            <button class="sw" data-toggle="osc1_vari">VARI</button>
+            <button class="sw" data-toggle="osc1_robot">ROB</button>
+            <button class="sw" data-toggle="osc1_loop">LP</button>
+            <button class="sw" data-toggle="osc1_bkeep">BKP</button>
+            <button class="sw" data-toggle="osc1_trim" title="Auto-trim silence on load">TRIM</button>
+            <button class="sw" data-toggle="osc1_norm" title="Peak-normalize to -0.5 dBFS on load">NORM</button>
+          </div>
+          <div class="kgrid c8" id="samp1Knobs"></div>
+        </div>
+      </div>
+
+      <div class="card" style="--blk-c:var(--osc2)">
+        <div class="card-head"><span class="dot" style="background:var(--osc2)"></span><span class="card-title">OSC 2 WAVE</span>
+          <span id="sInfo2" style="font-size:9px;color:var(--muted);margin-left:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Factory / Analog</span>
+          <div class="right">
+            <button class="sw" id="btnSave2" title="Save V-Synth WAV with VariPhrase chunks to Samples/VXT/">SAVE</button>
+            <button class="sw" id="btnRev2" title="Revert to original file">REV</button>
+            <button class="sw" id="btnTrunc2" title="Truncate sample to Start..LoopEnd">TRUNC</button>
+            <button class="sw" id="btnReenc2">RE-ENC</button>
+            <button class="sw" id="btnClear2">CLR</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <svg id="waveBig2" class="osc-viz" style="height:88px;cursor:crosshair" viewBox="0 0 420 88"></svg>
+          <div class="row-ctrl" style="margin-bottom:5px">
+            <button class="sw" id="wZoomOut2">-</button>
+            <button class="sw" id="wZoomIn2">+</button>
+            <button class="sw" id="wFit2">FIT</button>
+            <button class="sw" id="evPrev2">PREV</button>
+            <button class="sw" id="evNext2">NEXT</button>
+            <button class="sw" id="evAdd2" style="color:var(--ready)">+EV</button>
+            <button class="sw" id="evDel2" style="color:var(--warn)">-EV</button>
+            <span id="evInfo2" style="font-size:9px;color:var(--mod);margin-left:auto;font-variant-numeric:tabular-nums">0 ev · 1×</span>
+          </div>
+          <div class="row-ctrl">
+            <label>ENC</label><select class="mini" data-sel="osc2_enc"></select>
+            <label>PLAY</label><select class="mini" data-sel="osc2_play"></select>
+            <label>LOOP</label><select class="mini" data-sel="osc2_lmod"></select>
+            <button class="sw" data-toggle="osc2_vari">VARI</button>
+            <button class="sw" data-toggle="osc2_robot">ROB</button>
+            <button class="sw" data-toggle="osc2_loop">LP</button>
+            <button class="sw" data-toggle="osc2_bkeep">BKP</button>
+            <button class="sw" data-toggle="osc2_trim" title="Auto-trim silence on load">TRIM</button>
+            <button class="sw" data-toggle="osc2_norm" title="Peak-normalize to -0.5 dBFS on load">NORM</button>
+          </div>
+          <div class="kgrid c8" id="samp2Knobs"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><span class="dot" style="background:var(--mod)"></span><span class="card-title">MOVE USER SAMPLES &amp; RECORDINGS</span>
+        <span style="font-size:9px;color:var(--dim);margin-left:8px">/data/UserData/UserLibrary/{Samples,Recordings} &amp; vxt/samples</span>
+        <div class="right"><button class="sw" id="btnRescanSamp">REFRESH</button></div>
+      </div>
+      <div class="card-body">
+        <div class="row-ctrl" style="margin-bottom:8px">
+          <input class="search" id="sampSearch" placeholder="Filter WAV / AIFF / VPW samples on Move..." />
+        </div>
+        <div class="patch-grid" id="sampGrid" style="max-height:240px"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE: PATCHES -->
+  <section class="page" id="page-patches">
+    <div class="bank-tabs" id="bankTabs">
+      <button class="pill on" data-bank="0">Bank A</button>
+      <button class="pill" data-bank="1">Bank B</button>
+      <button class="pill" data-bank="2">Bank C</button>
+      <button class="pill" data-bank="3">Bank D</button>
+      <button class="pill" data-bank="all">All</button>
+      <input class="search" id="patchSearch" placeholder="Search patches..." />
+    </div>
+    <div class="patch-grid" id="patchGrid"></div>
+  </section>
+
+  <!-- FOOTER KEYBOARD -->
+  <footer class="footer" id="footer">
+    <div class="fkey-info">
+      <div style="font-weight:700;font-size:10px" id="kbdMode">POLY · 512 PATCHES</div>
+      <div style="font-size:9px;color:var(--muted)">C2–C5 · Drag to glide</div>
+    </div>
+    <div class="kbd" id="kbd"></div>
+  </footer>
+</div>
+
+<script src="/static/schwung-remote-api.js"></script>
+<script>
+(() => {
+  // ── Schwung Remote Bridge (with graceful standalone preview fallback) ──
+  const hasBridge = typeof window.schwungRemote !== 'undefined';
+  const comp = (hasBridge && schwungRemote.component) || 'synth';
+  const K = (k) => `${comp}:${k}`;
+
+  const state = {
+    preset: 0, presetCount: 512, presetName: "Da 'V' Code", bankIndex: 0, bankName: "Bank A",
+    loading: 0, status: "Ready", cpu: "0.0", underruns: "0", cacheHits: "0",
+    selectedBlk: 'osc1', lowerTab: 'selected', bankFilter: '0',
+    params: {}, meta: {}, names: [[],[],[],[],[],[],[],[]],
+    sampleInfo: ['', ''], samplePeaks: ['', ''], samplePath: ['', ''], userSamples: [],
+    sampleEvents: [[], []], waveZoom: [1, 1], waveCenter: [500, 500], waveCursor: [0, 0], evSel: [0, 0]
+  };
+
+  // Fallback parameter definitions (overridden by live getChainParams() from module.json)
+  const DEF_OPTS = {
+    osc1_type:['ANALOG','PCM','EXT IN'], osc2_type:['ANALOG','PCM','EXT IN'],
+    osc1_wave:['SAW','SQR','TRI','SIN','RMP','JNO','HQS','HQQ','NS','LAS','LAQ','SSW','FB','XMD'],
+    osc2_wave:['SAW','SQR','TRI','SIN','RMP','JNO','HQS','HQQ','NS','LAS','LAQ','SSW','FB','XMD'],
+    osc1_toff:['BWD','ZERO','FWD'], osc2_toff:['BWD','ZERO','FWD'],
+    osc1_subo:['OFF','-2','-1','0'], osc2_subo:['OFF','-2','-1','0'],
+    mod_type:['MIX','RING','FM','ENVR','SYNC'], struct:['Type1','Type2','Type3'],
+    c1_type:['TVF','DynTVF','DualF','TBF','Comb','SBF1','SBF2','Res','FreqS','LoFi','Comp','Lim','WShp','OD/DS','Amp','Spk'],
+    c2_type:['TVF','DynTVF','DualF','TBF','Comb','SBF1','SBF2','Res','FreqS','LoFi','Comp','Lim','WShp','OD/DS','Amp','Spk'],
+    c1_flt:['LP24','BP24','HP24','NT24','PK24','LP12','BP12','HP12','NT12','PK12','LP6','HP6'],
+    c2_flt:['LP24','BP24','HP24','NT24','PK24','LP12','BP12','HP12','NT12','PK12','LP6','HP6'],
+    osc1_lw:['SIN','TRI','SAW','SQR','RND','TRP','S&H','CHS'], osc2_lw:['SIN','TRI','SAW','SQR','RND','TRP','S&H','CHS'],
+    c1_lw:['SIN','TRI','SAW','SQR','RND','TRP','S&H','CHS'], c2_lw:['SIN','TRI','SAW','SQR','RND','TRP','S&H','CHS'],
+    l5_w:['SIN','TRI','SAW','SQR','RND','TRP','S&H','CHS'],
+    arp_mt:['UP','DOWN','U&D','RND','ORD','RHY','PHR','AUTO'], arp_g:['1/4','1/8','1/8T','1/16','1/16T','1/32'],
+    msm_syn:['OFF','PART','VOICE'],
+    osc1_enc:['LITE','SOLO','BACK','ENS'], osc2_enc:['LITE','SOLO','BACK','ENS'],
+    osc1_play:['RETRG','LEGAT','STEP','EVENT'], osc2_play:['RETRG','LEGAT','STEP','EVENT'],
+    osc1_lmod:['SHOT','FWD','ALT'], osc2_lmod:['SHOT','FWD','ALT']
+  };
+  const FALLBACK_META = [
+    ['osc1_on','O1Sw',0,1,1],['osc1_type','O1Tp',0,2,1],['osc1_wave','O1Wv',0,13,0],
+    ['osc1_pitch','Pitch',-63,63,0],['osc1_coarse','Crs',-48,48,0],['osc1_fine','Fine',-50,50,0],
+    ['osc1_time','Time',-63,63,0],['osc1_toff','TOff',0,2,2],['osc1_form','Form',-63,63,0],
+    ['osc1_energy','Enrg',0,127,0],['osc1_lvl','Lvl',0,127,127],['osc1_gain','Gain',-12,12,0],
+    ['osc1_vari','Vari',0,1,1],['osc1_robot','Rob',0,1,0],['osc1_loop','Loop',0,1,0],['osc1_sync','TSyn',0,1,0],
+    ['osc1_imp','Imp',0,40,10],['osc1_pw','PW',-63,63,0],['osc1_fat','Fat',0,127,0],['osc1_det','Det',-63,63,0],
+    ['osc1_subo','SubO',0,3,0],['osc1_subl','SubL',0,127,127],
+    ['osc1_pd','PED',-63,63,0],['osc1_td','TED',-63,63,0],['osc1_fd','FED',-63,63,0],
+    ['osc1_oa','OA',0,127,0],['osc1_od','OD',0,127,0],['osc1_os','OS',0,127,127],['osc1_or','OR',0,127,127],
+    ['osc1_pa','PA',0,127,0],['osc1_pdc','PD',0,127,64],['osc1_ps','PS',0,127,0],['osc1_pr','PR',0,127,64],
+    ['osc1_lw','1LW',0,7,0],['osc1_lr','1LR',0,127,64],['osc1_ld','1LD',0,127,0],
+    ['osc1_lp','1LP',-63,63,0],['osc1_lt','1LT',-63,63,0],['osc1_lf','1LF',-63,63,0],['osc1_ll','1LL',-63,63,0],
+    ['osc1_enc','1Enc',0,3,1],['osc1_edep','1Dep',0,127,64],['osc1_root','1Key',0,127,60],
+    ['osc1_play','1Ply',0,3,0],['osc1_strt','1Str',0,1000,0],['osc1_lmod','1LMd',0,2,1],
+    ['osc1_lst','1LSt',0,1000,0],['osc1_len','1LEn',0,1000,1000],['osc1_bkeep','1BKP',0,1,1],['osc1_trim','1Trm',0,1,1],['osc1_norm','1Nrm',0,1,1],
+    ['osc2_on','O2Sw',0,1,0],['osc2_type','O2Tp',0,2,0],['osc2_wave','O2Wv',0,13,0],
+    ['osc2_pitch','Pitch',-63,63,0],['osc2_coarse','Crs',-48,48,0],['osc2_fine','Fine',-50,50,0],
+    ['osc2_time','Time',-63,63,0],['osc2_toff','TOff',0,2,2],['osc2_form','Form',-63,63,0],
+    ['osc2_energy','Enrg',0,127,0],['osc2_lvl','Lvl',0,127,127],['osc2_gain','Gain',-12,12,0],
+    ['osc2_vari','Vari',0,1,1],['osc2_robot','Rob',0,1,0],['osc2_loop','Loop',0,1,0],['osc2_sync','TSyn',0,1,0],
+    ['osc2_imp','Imp',0,40,10],['osc2_pw','PW',-63,63,0],['osc2_fat','Fat',0,127,0],['osc2_det','Det',-63,63,0],
+    ['osc2_subo','SubO',0,3,0],['osc2_subl','SubL',0,127,127],
+    ['osc2_pd','PED',-63,63,0],['osc2_td','TED',-63,63,0],['osc2_fd','FED',-63,63,0],
+    ['osc2_oa','OA',0,127,0],['osc2_od','OD',0,127,0],['osc2_os','OS',0,127,127],['osc2_or','OR',0,127,127],
+    ['osc2_pa','PA',0,127,0],['osc2_pdc','PD',0,127,64],['osc2_ps','PS',0,127,0],['osc2_pr','PR',0,127,64],
+    ['osc2_lw','2LW',0,7,0],['osc2_lr','2LR',0,127,64],['osc2_ld','2LD',0,127,0],
+    ['osc2_lp','2LP',-63,63,0],['osc2_lt','2LT',-63,63,0],['osc2_lf','2LF',-63,63,0],['osc2_ll','2LL',-63,63,0],
+    ['osc2_enc','2Enc',0,3,1],['osc2_edep','2Dep',0,127,64],['osc2_root','2Key',0,127,60],
+    ['osc2_play','2Ply',0,3,0],['osc2_strt','2Str',0,1000,0],['osc2_lmod','2LMd',0,2,1],
+    ['osc2_lst','2LSt',0,1000,0],['osc2_len','2LEn',0,1000,1000],['osc2_bkeep','2BKP',0,1,1],['osc2_trim','2Trm',0,1,1],['osc2_norm','2Nrm',0,1,1],
+    ['struct','Strct',0,2,0],['mod_on','MSw',0,1,0],['mod_type','MTp',0,4,0],
+    ['mod_lvl','MLvl',0,127,127],['mod_atk','MAtk',0,127,0],['mod_rel','MRel',0,127,0],
+    ['c1_on','C1Sw',0,1,0],['c1_type','C1Tp',0,15,0],['c1_flt','Flt',0,11,5],
+    ['c1_cut','Cut',0,127,127],['c1_res','Res',0,127,0],['c1_kf','KF',-200,200,0],
+    ['c1_ce','CEnv',-63,63,0],['c1_cl','CLfo',-63,63,0],['c1_re','REnv',-63,63,0],['c1_rl','RLfo',-63,63,0],
+    ['c1_drv','Drv',0,127,127],['c1_tone','Tone',0,127,127],['c1_lbit','Bit',0,15,10],['c1_lrat','Rate',0,5,4],
+    ['c1_ea','EA',0,127,0],['c1_ed','ED',0,127,0],['c1_es','ES',0,127,127],['c1_er','ER',0,127,127],
+    ['c1_lw','LW',0,7,1],['c1_lr','LR',0,127,98],
+    ['c2_on','C2Sw',0,1,0],['c2_type','C2Tp',0,15,0],['c2_flt','Flt',0,11,5],
+    ['c2_cut','Cut',0,127,127],['c2_res','Res',0,127,0],['c2_kf','KF',-200,200,0],
+    ['c2_ce','CEnv',-63,63,0],['c2_cl','CLfo',-63,63,0],['c2_re','REnv',-63,63,0],['c2_rl','RLfo',-63,63,0],
+    ['c2_drv','Drv',0,127,127],['c2_tone','Tone',0,127,127],['c2_lbit','Bit',0,15,10],['c2_lrat','Rate',0,5,4],
+    ['c2_ea','EA',0,127,0],['c2_ed','ED',0,127,0],['c2_es','ES',0,127,127],['c2_er','ER',0,127,127],
+    ['c2_lw','LW',0,7,1],['c2_lr','LR',0,127,98],
+    ['tva_on','TSw',0,1,0],['atk','Atk',0,127,0],['dcy','Dcy',0,127,0],['sus','Sus',0,127,127],['rel','Rel',0,127,16],
+    ['vol','Vol',0,127,127],['pan','Pan',0,127,64],['tlfo','TLfo',-63,63,0],
+    ['l5_w','L5W',0,7,1],['l5_r','L5R',0,127,98],
+    ['mono','Mono',0,1,0],['leg','Leg',0,1,1],['oct','Oct',-3,3,0],['prta_on','Prta',0,1,0],['prta_t','PTm',0,127,20],
+    ['bend_u','BndU',0,48,2],['bend_d','BndD',0,48,2],['p_crs','PCrs',-48,48,0],['p_fin','PFin',-50,50,0],
+    ['tempo','BPM',200,2500,1200],['fx_en','FX',0,1,1],['mfx','MFX',0,127,127],['cho','Cho',0,127,0],['rev','Rev',0,127,0],
+    ['trip_x','TTX',0,127,0],['trip_y','TTY',0,127,0],['trip_k','TTK',0,127,0],
+    ['arp_on','Arp',0,1,0],['arp_hold','Hold',0,1,0],['arp_mt','Motf',0,7,0],['arp_g','Grid',0,5,3],
+    ['arp_o','AOct',-3,3,0],['arp_dur','Dur',0,100,100],['arp_shf','Shuf',0,100,50],['arp_end','End',0,31,31],
+    ['msm_on','MSM',0,1,0],['msm_syn','MSyn',0,2,1]
+  ];
+  for (const [k, label, min, max, def] of FALLBACK_META) {
+    state.meta[k] = { key: k, label, min, max, def, options: DEF_OPTS[k] || null };
+    state.params[k] = def;
+  }
+
+  function send(k, v) {
+    state.params[k] = v;
+    if (hasBridge) schwungRemote.setParam(K(k), String(v));
+  }
+  function sendRaw(k, v) {
+    if (hasBridge) schwungRemote.setParam(K(k), String(v));
+  }
+
+  // ── SVG Rotary Knob Factory ─────────────────────────────────
+  const knobEls = new Map();
+  function makeKnob(key, colorVar) {
+    const m = state.meta[key];
+    if (!m) return document.createElement('div');
+    const wrap = document.createElement('div');
+    wrap.className = 'knob-wrap';
+    wrap.tabIndex = 0;
+    wrap.setAttribute('role', 'slider');
+    wrap.setAttribute('aria-label', m.label);
+    wrap.setAttribute('aria-valuemin', m.min);
+    wrap.setAttribute('aria-valuemax', m.max);
+
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('width', '40'); svg.setAttribute('height', '40'); svg.setAttribute('viewBox', '0 0 40 40');
+    const track = document.createElementNS(NS, 'path');
+    track.setAttribute('d', arcPath(20, 20, 15, -135, 135));
+    track.setAttribute('fill', 'none'); track.setAttribute('stroke', 'var(--track)'); track.setAttribute('stroke-width', '3'); track.setAttribute('stroke-linecap', 'round');
+    const valArc = document.createElementNS(NS, 'path');
+    valArc.setAttribute('fill', 'none'); valArc.setAttribute('stroke', colorVar || 'var(--accent)'); valArc.setAttribute('stroke-width', '3'); valArc.setAttribute('stroke-linecap', 'round');
+    const cap = document.createElementNS(NS, 'circle');
+    cap.setAttribute('cx', '20'); cap.setAttribute('cy', '20'); cap.setAttribute('r', '10.5'); cap.setAttribute('fill', 'var(--raised)'); cap.setAttribute('stroke', 'var(--edge)');
+    const tick = document.createElementNS(NS, 'line');
+    tick.setAttribute('x1', '20'); tick.setAttribute('y1', '20'); tick.setAttribute('stroke', 'var(--text)'); tick.setAttribute('stroke-width', '2'); tick.setAttribute('stroke-linecap', 'round');
+    svg.append(track, valArc, cap, tick);
+
+    const lbl = document.createElement('div'); lbl.className = 'knob-lbl'; lbl.textContent = m.label;
+    const val = document.createElement('div'); val.className = 'knob-val';
+    wrap.append(svg, lbl, val);
+
+    const update = () => {
+      const v = state.params[key] ?? m.def;
+      const frac = Math.max(0, Math.min(1, (v - m.min) / (m.max - m.min || 1)));
+      const ang = -135 + frac * 270;
+      const start = (m.min < 0 && m.max > 0) ? 0 : -135;
+      valArc.setAttribute('d', Math.abs(ang - start) > 0.5 ? arcPath(20, 20, 15, Math.min(start, ang), Math.max(start, ang)) : '');
+      const rad = (ang - 90) * Math.PI / 180;
+      tick.setAttribute('x2', (20 + Math.cos(rad) * 9).toFixed(2));
+      tick.setAttribute('y2', (20 + Math.sin(rad) * 9).toFixed(2));
+      val.textContent = m.options ? (m.options[v] ?? v) : String(v);
+      wrap.setAttribute('aria-valuenow', v);
+    };
+    if (!knobEls.has(key)) knobEls.set(key, []);
+    knobEls.get(key).push({ wrap, update });
+    update();
+
+    let dragY = 0, dragV = 0;
+    wrap.addEventListener('pointerdown', (e) => {
+      wrap.setPointerCapture(e.pointerId);
+      dragY = e.clientY; dragV = state.params[key] ?? m.def;
+    });
+    wrap.addEventListener('pointermove', (e) => {
+      if (!wrap.hasPointerCapture(e.pointerId)) return;
+      const span = m.max - m.min;
+      const next = Math.round(Math.max(m.min, Math.min(m.max, dragV + ((dragY - e.clientY) / 140) * span)));
+      if (next !== state.params[key]) { send(key, next); refreshKey(key); }
+    });
+    wrap.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const step = Math.max(1, Math.round((m.max - m.min) / 100));
+      const next = Math.max(m.min, Math.min(m.max, (state.params[key] ?? m.def) + (e.deltaY < 0 ? step : -step)));
+      send(key, next); refreshKey(key);
+    }, { passive: false });
+    wrap.addEventListener('dblclick', () => { send(key, m.def); refreshKey(key); });
+    wrap.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { send(key, Math.min(m.max, (state.params[key] ?? m.def) + 1)); refreshKey(key); }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { send(key, Math.max(m.min, (state.params[key] ?? m.def) - 1)); refreshKey(key); }
+    });
+    return wrap;
+  }
+
+  function arcPath(cx, cy, r, a0, a1) {
+    const p = (deg) => { const rad = (deg - 90) * Math.PI / 180; return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)]; };
+    const [x0, y0] = p(a0), [x1, y1] = p(a1);
+    const large = (a1 - a0) > 180 ? 1 : 0;
+    return `M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${r} ${r} 0 ${large} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+  }
+
+  function fillKnobs(id, keys, color) {
+    const el = document.getElementById(id);
+    el.innerHTML = '';
+    for (const k of keys) el.appendChild(makeKnob(k, color));
+  }
+
+  function refreshKey(key) {
+    const list = knobEls.get(key);
+    if (list) {
+      for (let i = list.length - 1; i >= 0; i--) {
+        if (!list[i].wrap.isConnected) { list.splice(i, 1); continue; }
+        list[i].update();
+      }
+    }
+    if (key.startsWith('c1_')) drawFilter('c1Svg', 'c1', 'var(--cosm1)');
+    if (key.startsWith('c2_')) drawFilter('c2Svg', 'c2', 'var(--cosm2)');
+    if (key.startsWith('osc1_')) { drawOscWave('osc1Svg', 'osc1', 'var(--osc1)'); drawWaveBig(0); }
+    if (key.startsWith('osc2_')) { drawOscWave('osc2Svg', 'osc2', 'var(--osc2)'); drawWaveBig(1); }
+    if (key === 'struct') drawStruct();
+    if (key === 'tempo') document.getElementById('tempoDisp').textContent = (state.params.tempo / 10).toFixed(1);
+    if (key === 'fx_en') syncFxBtn();
+    if (key === 'trip_x' || key === 'trip_y') syncTripDot();
+    refreshEnvSvgs();
+    syncControls();
+    syncPath();
+  }
+
+  function refreshEnvSvgs() {
+    const defs = [
+      ['envSvg_tva', 'atk', 'dcy', 'sus', 'rel', 'var(--amp)'],
+      ['envSvg_o1a', 'osc1_oa', 'osc1_od', 'osc1_os', 'osc1_or', 'var(--osc1)'],
+      ['envSvg_o1p', 'osc1_pa', 'osc1_pdc', 'osc1_ps', 'osc1_pr', 'var(--osc1)'],
+      ['envSvg_o2a', 'osc2_oa', 'osc2_od', 'osc2_os', 'osc2_or', 'var(--osc2)'],
+      ['envSvg_c1', 'c1_ea', 'c1_ed', 'c1_es', 'c1_er', 'var(--cosm1)'],
+      ['envSvg_c2', 'c2_ea', 'c2_ed', 'c2_es', 'c2_er', 'var(--cosm2)'],
+    ];
+    for (const [id, a, d, s, r, col] of defs) {
+      const svg = document.getElementById(id);
+      if (svg) svg.innerHTML = adsrPath(state.params[a] ?? 0, state.params[d] ?? 0, state.params[s] ?? 127, state.params[r] ?? 0, col);
+    }
+  }
+
+  // ── Oscillator Waveform & Filter & ADSR & Structure SVGs ────
+  function drawOscWave(svgId, pfx, color) {
+    const svg = document.getElementById(svgId);
+    if (!svg) return;
+    const on = !!state.params[`${pfx}_on`];
+    const tp = state.params[`${pfx}_type`] ?? 0;
+    const wv = state.params[`${pfx}_wave`] ?? 0;
+    const op = on ? 1 : 0.35;
+    let d = '';
+    if (tp === 1) {
+      // Real user sample peak waveform if loaded, else VariPhrase silhouette
+      const oIdx = pfx === 'osc2' ? 1 : 0;
+      const pk = state.samplePeaks[oIdx] || '';
+      if (pk.length >= 16) {
+        const pts = [];
+        const step = 280 / (pk.length - 1);
+        for (let i = 0; i < pk.length; i++) {
+          const amp = (parseInt(pk[i], 16) || 0) / 15;
+          pts.push(`${(i * step).toFixed(1)},${(24 - amp * 20).toFixed(1)}`);
+        }
+        for (let i = pk.length - 1; i >= 0; i--) {
+          const amp = (parseInt(pk[i], 16) || 0) / 15;
+          pts.push(`${(i * step).toFixed(1)},${(24 + amp * 20).toFixed(1)}`);
+        }
+        svg.innerHTML = `<line x1="0" y1="24" x2="280" y2="24" stroke="var(--divider)" stroke-width="1"/><polygon points="${pts.join(' ')}" fill="${color}" fill-opacity="${(0.35 * op).toFixed(2)}" stroke="${color}" stroke-opacity="${op}" stroke-width="1.2"/>`;
+        return;
+      }
+      const pts = [];
+      for (let x = 0; x <= 280; x += 4) {
+        const t = x / 280;
+        const env = Math.sin(t * Math.PI) * (0.35 + 0.65 * Math.abs(Math.sin(t * 23)));
+        pts.push(`${x},${(24 - env * 18).toFixed(1)}`);
+      }
+      for (let x = 280; x >= 0; x -= 4) {
+        const t = x / 280;
+        const env = Math.sin(t * Math.PI) * (0.35 + 0.65 * Math.abs(Math.sin(t * 23)));
+        pts.push(`${x},${(24 + env * 18).toFixed(1)}`);
+      }
+      svg.innerHTML = `<line x1="0" y1="24" x2="280" y2="24" stroke="var(--divider)" stroke-width="1"/><polygon points="${pts.join(' ')}" fill="${color}" fill-opacity="${(0.28 * op).toFixed(2)}" stroke="${color}" stroke-opacity="${op}" stroke-width="1.2"/>`;
+      return;
+    }
+    if (tp === 2) {
+      d = 'M 0 24 Q 35 6 70 24 T 140 24 T 210 24 T 280 24';
+      svg.innerHTML = `<line x1="0" y1="24" x2="280" y2="24" stroke="var(--divider)" stroke-width="1"/><path d="${d}" fill="none" stroke="${color}" stroke-opacity="${op}" stroke-width="1.8" stroke-dasharray="4 3"/>`;
+      return;
+    }
+    // Analog waveforms
+    const segs = [];
+    for (let i = 0; i <= 140; i++) {
+      const x = i * 2;
+      const ph = ((i / 140) * 3) % 1;
+      let y = 0;
+      if (wv === 1 || wv === 7 || wv === 10) y = ph < 0.5 ? 1 : -1;
+      else if (wv === 2) y = 1 - 4 * Math.abs(ph - 0.5);
+      else if (wv === 3) y = Math.sin(ph * Math.PI * 2);
+      else if (wv === 4) y = ph * 2 - 1;
+      else if (wv === 8) y = Math.sin(i * 12.9898) * 0.9;
+      else if (wv === 11) y = (1 - 2 * ph) * 0.65 + (1 - 2 * ((ph * 1.03 + 0.3) % 1)) * 0.35;
+      else y = 1 - 2 * ph;
+      segs.push(`${i === 0 ? 'M' : 'L'} ${x} ${(24 - y * 16).toFixed(1)}`);
+    }
+    svg.innerHTML = `<line x1="0" y1="24" x2="280" y2="24" stroke="var(--divider)" stroke-width="1"/><path d="${segs.join(' ')}" fill="none" stroke="${color}" stroke-opacity="${op}" stroke-width="1.8" stroke-linejoin="round"/>`;
+  }
+
+  function drawFilter(svgId, pfx, color) {
+    const svg = document.getElementById(svgId);
+    if (!svg) return;
+    const cut = (state.params[`${pfx}_cut`] ?? 127) / 127;
+    const res = (state.params[`${pfx}_res`] ?? 0) / 127;
+    const flt = state.params[`${pfx}_flt`] ?? 5;
+    const cx = 18 + cut * 164;
+    const peak = 4 + (1 - res) * 20;
+    let d;
+    if (flt === 2 || flt === 7 || flt === 11) {
+      d = `M 0 32 L ${Math.max(0, cx - 18)} 32 Q ${cx - 4} ${peak - 8} ${cx + 6} 14 L 200 14`;
+    } else if (flt === 1 || flt === 6) {
+      d = `M 0 32 L ${Math.max(0, cx - 28)} 32 Q ${cx} ${peak - 10} ${Math.min(200, cx + 28)} 32 L 200 32`;
+    } else if (flt === 3 || flt === 8) {
+      d = `M 0 14 L ${Math.max(0, cx - 20)} 14 Q ${cx} ${32 + (res * 4)} ${Math.min(200, cx + 20)} 14 L 200 14`;
+    } else if (flt === 4 || flt === 9) {
+      d = `M 0 22 L ${Math.max(0, cx - 22)} 22 Q ${cx} ${peak - 10} ${Math.min(200, cx + 22)} 22 L 200 22`;
+    } else {
+      d = `M 0 14 L ${Math.max(0, cx - 18)} 14 Q ${cx} ${peak - 8} ${Math.min(200, cx + 18)} 32 L 200 32`;
+    }
+    svg.innerHTML = `<path d="${d}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round"/>`;
+  }
+
+  function adsrPath(a, d, s, r, color) {
+    const ax = 6 + (a / 127) * 44;
+    const dx = ax + 8 + (d / 127) * 44;
+    const sy = 50 - (s / 127) * 42;
+    const rx = dx + 26 + (r / 127) * 44;
+    return `<path d="M 4 50 L ${ax.toFixed(1)} 8 L ${dx.toFixed(1)} ${sy.toFixed(1)} L ${(dx + 22).toFixed(1)} ${sy.toFixed(1)} L ${Math.min(176, rx).toFixed(1)} 50" fill="none" stroke="${color}" stroke-width="2"/>`;
+  }
+
+  function adsrSvg(id, a, d, s, r, color) {
+    return `<svg id="${id}" width="100%" height="56" viewBox="0 0 180 56" class="viz-box">${adsrPath(a, d, s, r, color)}</svg>`;
+  }
+
+  function drawStruct() {
+    const s = state.params.struct ?? 0;
+    const svg = document.getElementById('structSvg');
+    if (s === 0) {
+      svg.innerHTML = `<rect x="2" y="3" width="16" height="9" rx="2" fill="var(--osc1)"/><rect x="2" y="18" width="16" height="9" rx="2" fill="var(--osc2)"/><path d="M18 7H26V15M18 22H26V15M26 15H32" stroke="var(--muted)" fill="none"/><rect x="32" y="9" width="14" height="12" rx="2" fill="var(--bmod)"/><rect x="50" y="9" width="14" height="12" rx="2" fill="var(--cosm1)"/><rect x="68" y="9" width="14" height="12" rx="2" fill="var(--cosm2)"/>`;
+    } else if (s === 1) {
+      svg.innerHTML = `<rect x="2" y="3" width="16" height="9" rx="2" fill="var(--osc1)"/><rect x="22" y="3" width="16" height="9" rx="2" fill="var(--cosm1)"/><rect x="2" y="18" width="36" height="9" rx="2" fill="var(--osc2)"/><rect x="44" y="9" width="16" height="12" rx="2" fill="var(--bmod)"/><rect x="65" y="9" width="16" height="12" rx="2" fill="var(--cosm2)"/>`;
+    } else {
+      svg.innerHTML = `<rect x="2" y="3" width="18" height="9" rx="2" fill="var(--osc1)"/><rect x="24" y="3" width="18" height="9" rx="2" fill="var(--cosm1)"/><rect x="2" y="18" width="18" height="9" rx="2" fill="var(--osc2)"/><rect x="24" y="18" width="18" height="9" rx="2" fill="var(--cosm2)"/><path d="M42 7H50V15M42 22H50V15H56" stroke="var(--muted)" fill="none"/><rect x="56" y="9" width="24" height="12" rx="2" fill="var(--bmod)"/>`;
+    }
+  }
+
+  // ── Build Static Controls ───────────────────────────────────
+  document.querySelectorAll('select[data-sel]').forEach(sel => {
+    const k = sel.dataset.sel;
+    const opts = (state.meta[k] && state.meta[k].options) || [];
+    opts.forEach((o, i) => { const op = document.createElement('option'); op.value = i; op.textContent = o; sel.appendChild(op); });
+    sel.addEventListener('change', () => { send(k, parseInt(sel.value, 10)); refreshKey(k); });
+  });
+  const sSel = document.getElementById('structSel');
+  DEF_OPTS.struct.forEach((o, i) => { const op = document.createElement('option'); op.value = i; op.textContent = o; sSel.appendChild(op); });
+  sSel.addEventListener('change', () => { send('struct', parseInt(sSel.value, 10)); drawStruct(); });
+
+  document.querySelectorAll('button[data-toggle]').forEach(btn => {
+    const k = btn.dataset.toggle;
+    btn.addEventListener('click', () => {
+      const next = state.params[k] ? 0 : 1;
+      send(k, next); refreshKey(k);
+    });
+  });
+
+  fillKnobs('tripKnobs', ['trip_x', 'trip_y', 'trip_k'], 'var(--accent)');
+  fillKnobs('osc1Knobs', ['osc1_pitch', 'osc1_time', 'osc1_form', 'osc1_energy', 'osc1_lvl', 'osc1_pw', 'osc1_fat', 'osc1_det', 'osc1_coarse', 'osc1_fine', 'osc1_gain', 'osc1_imp'], 'var(--osc1)');
+  fillKnobs('osc2Knobs', ['osc2_pitch', 'osc2_time', 'osc2_form', 'osc2_energy', 'osc2_lvl', 'osc2_pw', 'osc2_fat', 'osc2_det', 'osc2_coarse', 'osc2_fine', 'osc2_gain', 'osc2_imp'], 'var(--osc2)');
+  fillKnobs('c1Knobs', ['c1_cut', 'c1_res', 'c1_drv'], 'var(--cosm1)');
+  fillKnobs('c2Knobs', ['c2_cut', 'c2_res', 'c2_drv'], 'var(--cosm2)');
+  fillKnobs('ampKnobs', ['vol', 'pan', 'rel'], 'var(--amp)');
+  fillKnobs('fxKnobs', ['mfx', 'cho', 'rev', 'vol'], 'var(--accent)');
+  fillKnobs('voiceKnobs', ['mono', 'leg', 'oct', 'prta_on', 'prta_t', 'bend_u', 'bend_d', 'p_crs', 'p_fin', 'tempo'], 'var(--accent)');
+  function drawWaveBig(o) {
+    const svg = document.getElementById(o === 0 ? 'waveBig1' : 'waveBig2');
+    const infoEl = document.getElementById(o === 0 ? 'sInfo1' : 'sInfo2');
+    const evInfo = document.getElementById(o === 0 ? 'evInfo1' : 'evInfo2');
+    if (!svg) return;
+    const pfx = o === 0 ? 'osc1' : 'osc2';
+    const col = o === 0 ? 'var(--osc1)' : 'var(--osc2)';
+    const pk = state.samplePeaks[o] || '';
+    const evs = state.sampleEvents[o] || [];
+    const zoom = state.waveZoom[o] || 1;
+    const span = 1000 / zoom;
+    const half = span / 2;
+    const center = Math.max(half, Math.min(1000 - half, state.waveCenter[o] || 500));
+    const v0 = center - half, v1 = center + half;
+    const mapX = (pm) => ((pm - v0) / span) * 420;
+    if (infoEl) infoEl.textContent = state.sampleInfo[o] || (state.params[`${pfx}_type`] === 1 ? 'Factory / Preset PCM' : 'Analog OSC');
+    if (evInfo) evInfo.textContent = `${evs.length} ev · ${zoom}× · ${state.waveCursor[o]}‰`;
+
+    let body = `<line x1="0" y1="44" x2="420" y2="44" stroke="var(--divider)" stroke-width="1"/>`;
+    if (pk.length >= 16) {
+      const pts = [];
+      for (let i = 0; i < pk.length; i++) {
+        const pm = (i / (pk.length - 1)) * 1000;
+        const amp = (parseInt(pk[i], 16) || 0) / 15;
+        pts.push(`${mapX(pm).toFixed(1)},${(44 - amp * 37).toFixed(1)}`);
+      }
+      for (let i = pk.length - 1; i >= 0; i--) {
+        const pm = (i / (pk.length - 1)) * 1000;
+        const amp = (parseInt(pk[i], 16) || 0) / 15;
+        pts.push(`${mapX(pm).toFixed(1)},${(44 + amp * 37).toFixed(1)}`);
+      }
+      body += `<polygon points="${pts.join(' ')}" fill="${col}" fill-opacity="0.28" stroke="${col}" stroke-width="1.3"/>`;
+    } else {
+      body += `<text x="210" y="47" text-anchor="middle" fill="var(--dim)" font-size="11" font-weight="700">Select a WAV / AIFF / VPW sample below</text>`;
+    }
+
+    // VariPhrase event markers (vpdt / vpno)
+    const selIdx = Math.min(Math.max(0, state.evSel[o] || 0), Math.max(0, evs.length - 1));
+    evs.forEach((pm, idx) => {
+      const x = mapX(pm);
+      if (x < -4 || x > 424) return;
+      const isSel = idx === selIdx;
+      body += `<line x1="${x.toFixed(1)}" y1="0" x2="${x.toFixed(1)}" y2="88" stroke="${isSel ? 'var(--mod)' : 'var(--muted)'}" stroke-opacity="${isSel ? '0.95' : '0.45'}" stroke-width="${isSel ? '1.6' : '1'}" stroke-dasharray="${isSel ? '' : '2 2'}"/>`;
+      if (isSel) body += `<polygon points="${(x-4).toFixed(1)},0 ${(x+4).toFixed(1)},0 ${x.toFixed(1)},6" fill="var(--mod)"/>`;
+    });
+
+    // Loop & Start & Cursor markers
+    const sx = mapX(state.params[`${pfx}_strt`] ?? 0);
+    const l0 = mapX(state.params[`${pfx}_lst`] ?? 0);
+    const l1 = mapX(state.params[`${pfx}_len`] ?? 1000);
+    if (state.params[`${pfx}_loop`]) {
+      body += `<rect x="${Math.min(l0, l1).toFixed(1)}" y="0" width="${Math.abs(l1 - l0).toFixed(1)}" height="88" fill="${col}" fill-opacity="0.08"/>`;
+      body += `<line x1="${l0.toFixed(1)}" y1="0" x2="${l0.toFixed(1)}" y2="88" stroke="var(--ready)" stroke-width="1.5" stroke-dasharray="3 2"/>`;
+      body += `<line x1="${l1.toFixed(1)}" y1="0" x2="${l1.toFixed(1)}" y2="88" stroke="var(--ready)" stroke-width="1.5" stroke-dasharray="3 2"/>`;
+    }
+    body += `<line x1="${sx.toFixed(1)}" y1="0" x2="${sx.toFixed(1)}" y2="88" stroke="var(--warn)" stroke-width="1.8"/>`;
+    const cx = mapX(state.waveCursor[o] || 0);
+    if (cx >= 0 && cx <= 420) body += `<line x1="${cx.toFixed(1)}" y1="0" x2="${cx.toFixed(1)}" y2="88" stroke="var(--text)" stroke-opacity="0.7" stroke-width="1"/>`;
+    svg.innerHTML = body;
+  }
+
+  function renderUserSamples() {
+    const grid = document.getElementById('sampGrid');
+    if (!grid) return;
+    const q = (document.getElementById('sampSearch').value || '').trim().toLowerCase();
+    grid.innerHTML = '';
+    const frag = document.createDocumentFragment();
+    const list = state.userSamples || [];
+    if (!list.length) {
+      const msg = document.createElement('div');
+      msg.style.cssText = 'color:var(--muted);font-size:11px;padding:6px';
+      msg.textContent = 'No user WAV/AIFF/VPW files found yet — click REFRESH or place samples in /data/UserData/UserLibrary/Samples/';
+      grid.appendChild(msg);
+      return;
+    }
+    for (const s of list) {
+      const nm = s.n || s.p || '';
+      if (q && !nm.toLowerCase().includes(q) && !(s.p || '').toLowerCase().includes(q)) continue;
+      const row = document.createElement('div');
+      row.className = 'pitem';
+      row.style.justifyContent = 'space-between';
+      const span = document.createElement('span');
+      span.className = 'nm'; span.textContent = nm; span.title = s.p || '';
+      const btns = document.createElement('span');
+      btns.style.cssText = 'display:flex;gap:3px;flex-shrink:0';
+      const b1 = document.createElement('button');
+      b1.className = 'sw'; b1.style.color = 'var(--osc1)'; b1.textContent = '→O1';
+      b1.addEventListener('click', (e) => {
+        e.stopPropagation();
+        state.samplePath[0] = s.p; state.loading = 1; syncHeader();
+        sendRaw('osc1_sample', s.p);
+      });
+      const b2 = document.createElement('button');
+      b2.className = 'sw'; b2.style.color = 'var(--osc2)'; b2.textContent = '→O2';
+      b2.addEventListener('click', (e) => {
+        e.stopPropagation();
+        state.samplePath[1] = s.p; state.loading = 1; syncHeader();
+        sendRaw('osc2_sample', s.p);
+      });
+      btns.append(b1, b2);
+      row.append(span, btns);
+      frag.appendChild(row);
+    }
+    grid.appendChild(frag);
+  }
+
+  fillKnobs('samp1Knobs', ['osc1_edep','osc1_root','osc1_strt','osc1_lst','osc1_len','osc1_time','osc1_form','osc1_energy'], 'var(--osc1)');
+  fillKnobs('samp2Knobs', ['osc2_edep','osc2_root','osc2_strt','osc2_lst','osc2_len','osc2_time','osc2_form','osc2_energy'], 'var(--osc2)');
+  [0, 1].forEach(o => {
+    const n = o + 1;
+    const pfx = o === 0 ? 'osc1' : 'osc2';
+    const svg = document.getElementById(`waveBig${n}`);
+    svg.addEventListener('pointerdown', (e) => {
+      const r = svg.getBoundingClientRect();
+      const zoom = state.waveZoom[o] || 1;
+      const span = 1000 / zoom;
+      const half = span / 2;
+      const center = Math.max(half, Math.min(1000 - half, state.waveCenter[o] || 500));
+      const v0 = center - half;
+      const pm = Math.round(Math.max(0, Math.min(1000, v0 + ((e.clientX - r.left) / r.width) * span)));
+      state.waveCursor[o] = pm;
+      const evs = state.sampleEvents[o] || [];
+      if (evs.length) {
+        let best = 0, bd = 9999;
+        evs.forEach((ev, idx) => { const d = Math.abs(ev - pm); if (d < bd) { bd = d; best = idx; } });
+        state.evSel[o] = best;
+      }
+      drawWaveBig(o);
+    });
+    document.getElementById(`wZoomIn${n}`).addEventListener('click', () => {
+      state.waveZoom[o] = Math.min(16, (state.waveZoom[o] || 1) * 2);
+      state.waveCenter[o] = state.waveCursor[o] || state.waveCenter[o] || 500;
+      drawWaveBig(o);
+    });
+    document.getElementById(`wZoomOut${n}`).addEventListener('click', () => {
+      state.waveZoom[o] = Math.max(1, (state.waveZoom[o] || 1) / 2);
+      drawWaveBig(o);
+    });
+    document.getElementById(`wFit${n}`).addEventListener('click', () => {
+      state.waveZoom[o] = 1; state.waveCenter[o] = 500; drawWaveBig(o);
+    });
+    document.getElementById(`evPrev${n}`).addEventListener('click', () => {
+      const evs = state.sampleEvents[o] || []; if (!evs.length) return;
+      state.evSel[o] = Math.max(0, (state.evSel[o] || 0) - 1);
+      state.waveCursor[o] = evs[state.evSel[o]];
+      state.waveCenter[o] = state.waveCursor[o];
+      drawWaveBig(o);
+    });
+    document.getElementById(`evNext${n}`).addEventListener('click', () => {
+      const evs = state.sampleEvents[o] || []; if (!evs.length) return;
+      state.evSel[o] = Math.min(evs.length - 1, (state.evSel[o] || 0) + 1);
+      state.waveCursor[o] = evs[state.evSel[o]];
+      state.waveCenter[o] = state.waveCursor[o];
+      drawWaveBig(o);
+    });
+    document.getElementById(`evAdd${n}`).addEventListener('click', () => {
+      state.loading = 1; syncHeader();
+      sendRaw(`${pfx}_add_event`, String(state.waveCursor[o] || 0));
+    });
+    document.getElementById(`evDel${n}`).addEventListener('click', () => {
+      const evs = state.sampleEvents[o] || [];
+      const pos = evs.length ? evs[Math.min(state.evSel[o] || 0, evs.length - 1)] : (state.waveCursor[o] || 0);
+      state.loading = 1; syncHeader();
+      sendRaw(`${pfx}_del_event`, String(pos));
+    });
+    document.getElementById(`btnSave${n}`).addEventListener('click', () => {
+      state.loading = 1; syncHeader(); sendRaw(`${pfx}_save_wave`, '1');
+    });
+    document.getElementById(`btnRev${n}`).addEventListener('click', () => {
+      state.loading = 1; syncHeader(); sendRaw(`${pfx}_revert`, '1');
+    });
+  });
+
+  document.getElementById('btnTrunc1').addEventListener('click', () => { state.loading = 1; syncHeader(); sendRaw('osc1_truncate', '1'); });
+  document.getElementById('btnTrunc2').addEventListener('click', () => { state.loading = 1; syncHeader(); sendRaw('osc2_truncate', '1'); });
+  document.getElementById('btnReenc1').addEventListener('click', () => { state.loading = 1; syncHeader(); sendRaw('osc1_reencode', '1'); });
+  document.getElementById('btnReenc2').addEventListener('click', () => { state.loading = 1; syncHeader(); sendRaw('osc2_reencode', '1'); });
+  document.getElementById('btnClear1').addEventListener('click', () => { state.samplePeaks[0] = ''; state.sampleInfo[0] = ''; state.sampleEvents[0] = []; sendRaw('osc1_clear_sample', '1'); drawWaveBig(0); drawOscWave('osc1Svg','osc1','var(--osc1)'); });
+  document.getElementById('btnClear2').addEventListener('click', () => { state.samplePeaks[1] = ''; state.sampleInfo[1] = ''; state.sampleEvents[1] = []; sendRaw('osc2_clear_sample', '1'); drawWaveBig(1); drawOscWave('osc2Svg','osc2','var(--osc2)'); });
+  document.getElementById('btnRescanSamp').addEventListener('click', () => { sendRaw('rescan_samples', '1'); setTimeout(pullSampleMeta, 450); });
+  document.getElementById('sampSearch').addEventListener('input', renderUserSamples);
+
+  function pullSampleMeta() {
+    if (!hasBridge) return;
+    ['osc1_info','osc2_info','osc1_peaks','osc2_peaks','osc1_events','osc2_events','osc1_sample','osc2_sample','user_samples'].forEach(k => {
+      schwungRemote.getParam(K(k)).then(v => {
+        if (v === undefined || v === null) return;
+        if (k === 'osc1_info') state.sampleInfo[0] = v;
+        else if (k === 'osc2_info') state.sampleInfo[1] = v;
+        else if (k === 'osc1_peaks') { state.samplePeaks[0] = v; drawOscWave('osc1Svg','osc1','var(--osc1)'); }
+        else if (k === 'osc2_peaks') { state.samplePeaks[1] = v; drawOscWave('osc2Svg','osc2','var(--osc2)'); }
+        else if (k === 'osc1_events') { try { state.sampleEvents[0] = JSON.parse(v) || []; } catch {} }
+        else if (k === 'osc2_events') { try { state.sampleEvents[1] = JSON.parse(v) || []; } catch {} }
+        else if (k === 'osc1_sample') state.samplePath[0] = v;
+        else if (k === 'osc2_sample') state.samplePath[1] = v;
+        else if (k === 'user_samples') { try { state.userSamples = JSON.parse(v); } catch {} renderUserSamples(); }
+        drawWaveBig(0); drawWaveBig(1);
+      }).catch(() => {});
+    });
+  }
+
+  fillKnobs('arpKnobs', ['arp_on', 'arp_hold', 'arp_mt', 'arp_g', 'arp_o', 'arp_dur', 'arp_shf', 'arp_end', 'msm_on', 'msm_syn'], 'var(--mod)');
+
+  // Modulation page
+  const fillMod = (id, envKeys, lfoKeys, color) => {
+    const el = document.getElementById(id);
+    const k = document.createElement('div'); k.className = 'kgrid c6';
+    [...envKeys, ...lfoKeys].forEach(p => k.appendChild(makeKnob(p, color)));
+    el.appendChild(k);
+  };
+  fillMod('modOsc1', ['osc1_oa','osc1_od','osc1_os','osc1_or','osc1_pd','osc1_td','osc1_fd'], ['osc1_lw','osc1_lr','osc1_ld','osc1_lp','osc1_lt','osc1_lf','osc1_ll'], 'var(--osc1)');
+  fillMod('modOsc2', ['osc2_oa','osc2_od','osc2_os','osc2_or','osc2_pd','osc2_td','osc2_fd'], ['osc2_lw','osc2_lr','osc2_ld','osc2_lp','osc2_lt','osc2_lf','osc2_ll'], 'var(--osc2)');
+  fillMod('modC1', ['c1_ea','c1_ed','c1_es','c1_er','c1_ce','c1_re'], ['c1_lw','c1_lr','c1_cl','c1_rl','c1_kf'], 'var(--cosm1)');
+  fillMod('modC2', ['c2_ea','c2_ed','c2_es','c2_er','c2_ce','c2_re'], ['c2_lw','c2_lr','c2_cl','c2_rl','c2_kf'], 'var(--cosm2)');
+  fillMod('modTva', ['atk','dcy','sus','rel'], ['l5_w','l5_r','tlfo','mod_on','mod_type','mod_lvl','mod_atk','mod_rel'], 'var(--amp)');
+
+  // ── Lower Panel Dynamic View ────────────────────────────────
+  function renderLower() {
+    const box = document.getElementById('lowerBody');
+    box.innerHTML = '';
+    const tab = state.lowerTab;
+    const b = state.selectedBlk;
+    if (tab === 'envs') {
+      const g = document.createElement('div'); g.className = 'grid3';
+      const mk = (id, t, a, d, s, r, col) => {
+        const c = document.createElement('div');
+        c.innerHTML = `<div style="font-size:10px;font-weight:700;color:${col};margin-bottom:4px">${t}</div>` + adsrSvg(id, state.params[a] ?? 0, state.params[d] ?? 0, state.params[s] ?? 127, state.params[r] ?? 0, col);
+        const kg = document.createElement('div'); kg.className = 'kgrid c4';
+        [a,d,s,r].forEach(k => kg.appendChild(makeKnob(k, col)));
+        c.appendChild(kg); return c;
+      };
+      g.append(
+        mk('envSvg_tva','TVA AMP ENV','atk','dcy','sus','rel','var(--amp)'),
+        mk('envSvg_o1a','OSC 1 AMP ENV','osc1_oa','osc1_od','osc1_os','osc1_or','var(--osc1)'),
+        mk('envSvg_o1p','OSC 1 PITCH ENV','osc1_pa','osc1_pdc','osc1_ps','osc1_pr','var(--osc1)'),
+        mk('envSvg_o2a','OSC 2 AMP ENV','osc2_oa','osc2_od','osc2_os','osc2_or','var(--osc2)'),
+        mk('envSvg_c1','COSM 1 ENV','c1_ea','c1_ed','c1_es','c1_er','var(--cosm1)'),
+        mk('envSvg_c2','COSM 2 ENV','c2_ea','c2_ed','c2_es','c2_er','var(--cosm2)')
+      );
+      box.appendChild(g);
+    } else if (tab === 'lfos') {
+      const g = document.createElement('div'); g.className = 'kgrid c8';
+      ['osc1_lw','osc1_lr','osc1_lp','osc1_lt','osc1_lf','osc2_lw','osc2_lr','osc2_lp','c1_lw','c1_lr','c2_lw','c2_lr','l5_w','l5_r','tlfo'].forEach(k => g.appendChild(makeKnob(k, 'var(--mod)')));
+      box.appendChild(g);
+    } else if (tab === 'details') {
+      const g = document.createElement('div'); g.className = 'kgrid c8';
+      const keys = b === 'osc1' ? ['osc1_coarse','osc1_fine','osc1_gain','osc1_imp','osc1_toff','osc1_subo','osc1_subl','osc1_pa','osc1_pdc','osc1_ps','osc1_pr']
+                 : b === 'osc2' ? ['osc2_coarse','osc2_fine','osc2_gain','osc2_imp','osc2_toff','osc2_subo','osc2_subl','osc2_pa','osc2_pdc','osc2_ps','osc2_pr']
+                 : b === 'cosm1' ? ['c1_flt','c1_kf','c1_ce','c1_cl','c1_re','c1_rl','c1_tone','c1_lbit','c1_lrat']
+                 : b === 'cosm2' ? ['c2_flt','c2_kf','c2_ce','c2_cl','c2_re','c2_rl','c2_tone','c2_lbit','c2_lrat']
+                 : b === 'mod' ? ['struct','mod_on','mod_type','mod_lvl','mod_atk','mod_rel']
+                 : ['tva_on','atk','dcy','sus','rel','vol','pan','tlfo'];
+      keys.forEach(k => g.appendChild(makeKnob(k, b === 'osc2' ? 'var(--osc2)' : b === 'cosm1' ? 'var(--cosm1)' : b === 'cosm2' ? 'var(--cosm2)' : b === 'mod' ? 'var(--bmod)' : 'var(--accent)')));
+      box.appendChild(g);
+    } else {
+      const g = document.createElement('div'); g.className = 'kgrid c8';
+      const keys = b === 'osc1' ? ['osc1_toff','osc1_subo','osc1_subl','osc1_pd','osc1_td','osc1_fd','osc1_oa','osc1_or']
+                 : b === 'osc2' ? ['osc2_toff','osc2_subo','osc2_subl','osc2_pd','osc2_td','osc2_fd','osc2_oa','osc2_or']
+                 : b === 'mod' ? ['struct','mod_on','mod_type','mod_lvl','mod_atk','mod_rel']
+                 : b === 'cosm1' ? ['c1_flt','c1_cut','c1_res','c1_kf','c1_ce','c1_cl','c1_drv','c1_tone']
+                 : b === 'cosm2' ? ['c2_flt','c2_cut','c2_res','c2_kf','c2_ce','c2_cl','c2_drv','c2_tone']
+                 : ['tva_on','atk','dcy','sus','rel','vol','pan','tlfo'];
+      keys.forEach(k => g.appendChild(makeKnob(k, 'var(--accent)')));
+      box.appendChild(g);
+    }
+  }
+
+  // ── Time Trip Pad interaction ───────────────────────────────
+  const tripPad = document.getElementById('tripPad');
+  const tripDot = document.getElementById('tripDot');
+  function syncTripDot() {
+    const tx = state.params.trip_x || 0, ty = state.params.trip_y || 0;
+    tripDot.style.left = tx ? `${(tx / 127) * 100}%` : '50%';
+    tripDot.style.top = ty ? `${(1 - ty / 127) * 100}%` : '50%';
+  }
+  function updateTripFromEvent(e) {
+    const r = tripPad.getBoundingClientRect();
+    const x = Math.round(Math.max(1, Math.min(127, ((e.clientX - r.left) / r.width) * 127)));
+    const y = Math.round(Math.max(1, Math.min(127, (1 - (e.clientY - r.top) / r.height) * 127)));
+    send('trip_x', x); send('trip_y', y); refreshKey('trip_x'); refreshKey('trip_y');
+  }
+  const releaseTrip = () => { send('trip_x', 0); send('trip_y', 0); syncTripDot(); };
+  tripPad.addEventListener('pointerdown', (e) => { tripPad.setPointerCapture(e.pointerId); updateTripFromEvent(e); });
+  tripPad.addEventListener('pointermove', (e) => { if (tripPad.hasPointerCapture(e.pointerId)) updateTripFromEvent(e); });
+  tripPad.addEventListener('pointerup', releaseTrip);
+  tripPad.addEventListener('pointercancel', releaseTrip);
+  tripPad.addEventListener('lostpointercapture', releaseTrip);
+  document.getElementById('btnTripReset').addEventListener('click', () => { send('trip_x', 0); send('trip_y', 0); send('trip_k', 0); syncTripDot(); });
+
+  // ── Playable Keyboard (C2..C5) ──────────────────────────────
+  const kbd = document.getElementById('kbd');
+  const whites = [];
+  for (let n = 36; n <= 72; n++) {
+    const pc = n % 12;
+    if ([1,3,6,8,10].includes(pc)) continue;
+    const wk = document.createElement('div');
+    wk.className = 'wk'; wk.dataset.note = n;
+    kbd.appendChild(wk); whites.push(n);
+  }
+  whites.forEach((n, idx) => {
+    const pc = n % 12;
+    if ([0,2,5,7,9].includes(pc) && n + 1 <= 72) {
+      const bk = document.createElement('div');
+      bk.className = 'bk'; bk.dataset.note = n + 1;
+      bk.style.left = `${((idx + 1) / whites.length) * 100}%`;
+      kbd.appendChild(bk);
+    }
+  });
+  let heldNote = null;
+  function noteOn(n, el, e) {
+    if (heldNote === n) return;
+    if (heldNote !== null) noteOff(heldNote);
+    const r = el.getBoundingClientRect();
+    const vel = Math.round(Math.max(30, Math.min(127, ((e.clientY - r.top) / r.height) * 127)));
+    heldNote = n; el.classList.add('down');
+    sendRaw('note_on', `${n},${vel}`);
+  }
+  function noteOff(n) {
+    kbd.querySelectorAll('.down').forEach(el => el.classList.remove('down'));
+    sendRaw('note_off', String(n));
+    if (heldNote === n) heldNote = null;
+  }
+  kbd.addEventListener('pointerdown', (e) => {
+    if (!e.target.dataset.note) return;
+    kbd.setPointerCapture(e.pointerId);
+    noteOn(parseInt(e.target.dataset.note, 10), e.target, e);
+  });
+  kbd.addEventListener('pointermove', (e) => {
+    if (!kbd.hasPointerCapture(e.pointerId)) return;
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    if (el && el.dataset && el.dataset.note) noteOn(parseInt(el.dataset.note, 10), el, e);
+  });
+  const releaseNote = () => { if (heldNote !== null) noteOff(heldNote); };
+  kbd.addEventListener('pointerup', releaseNote);
+  kbd.addEventListener('pointercancel', releaseNote);
+  kbd.addEventListener('lostpointercapture', releaseNote);
+
+  // ── Patch Browser (XSS-safe + dynamic User banks 1..4) ──────
+  function rebuildBankTabs() {
+    const bar = document.getElementById('bankTabs');
+    const search = document.getElementById('patchSearch');
+    const maxB = Math.min(8, Math.max(4, Math.ceil(state.presetCount / 128)));
+    const labels = ['Bank A','Bank B','Bank C','Bank D','User 1','User 2','User 3','User 4'];
+    bar.querySelectorAll('[data-bank]').forEach(el => el.remove());
+    for (let b = 0; b < maxB; b++) {
+      const btn = document.createElement('button');
+      btn.className = 'pill' + (state.bankFilter === String(b) ? ' on' : '');
+      btn.dataset.bank = String(b);
+      btn.textContent = labels[b];
+      btn.addEventListener('click', () => {
+        state.bankFilter = String(b);
+        bar.querySelectorAll('[data-bank]').forEach(x => x.classList.toggle('on', x === btn));
+        renderPatches();
+      });
+      bar.insertBefore(btn, search);
+    }
+    const allBtn = document.createElement('button');
+    allBtn.className = 'pill' + (state.bankFilter === 'all' ? ' on' : '');
+    allBtn.dataset.bank = 'all';
+    allBtn.textContent = 'All';
+    allBtn.addEventListener('click', () => {
+      state.bankFilter = 'all';
+      bar.querySelectorAll('[data-bank]').forEach(x => x.classList.toggle('on', x === allBtn));
+      renderPatches();
+    });
+    bar.insertBefore(allBtn, search);
+  }
+
+  function renderPatches() {
+    const grid = document.getElementById('patchGrid');
+    const q = document.getElementById('patchSearch').value.trim().toLowerCase();
+    grid.innerHTML = '';
+    const maxB = Math.min(8, Math.max(1, Math.ceil(state.presetCount / 128)));
+    const frag = document.createDocumentFragment();
+    for (let b = 0; b < maxB; b++) {
+      if (state.bankFilter !== 'all' && parseInt(state.bankFilter, 10) !== b) continue;
+      const arr = state.names[b] || [];
+      const n = Math.min(128, Math.max(0, state.presetCount - b * 128));
+      for (let i = 0; i < n; i++) {
+        const idx = b * 128 + i;
+        const nm = arr[i] || `Patch ${idx + 1}`;
+        if (q && !nm.toLowerCase().includes(q) && !String(idx + 1).includes(q)) continue;
+        const it = document.createElement('div');
+        it.className = 'pitem' + (idx === state.preset ? ' active' : '');
+        const numSpan = document.createElement('span');
+        numSpan.className = 'num'; numSpan.textContent = String(idx + 1).padStart(3, '0');
+        const nmSpan = document.createElement('span');
+        nmSpan.className = 'nm'; nmSpan.textContent = nm;
+        it.append(numSpan, nmSpan);
+        it.addEventListener('click', () => {
+          state.preset = idx; state.loading = 1; syncHeader();
+          sendRaw('preset', String(idx));
+          renderPatches();
+        });
+        frag.appendChild(it);
+      }
+    }
+    grid.appendChild(frag);
+  }
+  document.getElementById('patchSearch').addEventListener('input', renderPatches);
+  rebuildBankTabs();
+
+  // ── UI Sync Helpers ─────────────────────────────────────────
+  function syncControls() {
+    document.querySelectorAll('select[data-sel]').forEach(sel => {
+      const k = sel.dataset.sel;
+      if (state.params[k] !== undefined) sel.value = String(state.params[k]);
+    });
+    sSel.value = String(state.params.struct ?? 0);
+    document.querySelectorAll('button[data-toggle]').forEach(btn => {
+      const on = !!state.params[btn.dataset.toggle];
+      btn.classList.toggle('on', on);
+      if (['swOsc1','swOsc2'].includes(btn.id) || btn.dataset.toggle.endsWith('_on')) {
+        btn.textContent = on ? 'ON' : 'OFF';
+      }
+    });
+  }
+  function syncPath() {
+    document.getElementById('psOsc1').textContent = state.params.osc1_on ? (DEF_OPTS.osc1_type[state.params.osc1_type] || 'ON') : 'OFF';
+    document.getElementById('psOsc2').textContent = state.params.osc2_on ? (DEF_OPTS.osc2_type[state.params.osc2_type] || 'ON') : 'OFF';
+    document.getElementById('psMod').textContent = state.params.mod_on ? (DEF_OPTS.mod_type[state.params.mod_type] || 'MOD') : 'MIX';
+    document.getElementById('psC1').textContent = state.params.c1_on ? (DEF_OPTS.c1_type[state.params.c1_type] || 'ON') : 'OFF';
+    document.getElementById('psC2').textContent = state.params.c2_on ? (DEF_OPTS.c2_type[state.params.c2_type] || 'ON') : 'OFF';
+    document.getElementById('psAmp').textContent = state.params.tva_on ? `LVL ${state.params.vol}` : 'DIRECT';
+    document.getElementById('kbdMode').textContent = `${state.params.mono ? 'MONO' : 'POLY'} · ${state.presetCount} PATCHES`;
+  }
+  function syncFxBtn() {
+    const on = !!state.params.fx_en;
+    const b = document.getElementById('btnFx');
+    b.classList.toggle('on', on); b.textContent = on ? 'FX ON' : 'FX OFF';
+    document.getElementById('psFx').classList.toggle('on', on);
+  }
+  function syncHeader() {
+    document.getElementById('patchName').textContent = `${String(state.preset + 1).padStart(3,'0')} · ${state.presetName}`;
+    const meta = document.getElementById('patchMeta');
+    meta.textContent = `${state.bankName} · ${state.loading ? 'Loading...' : state.status}`;
+    meta.classList.toggle('loading', !!state.loading);
+    document.getElementById('cpuPill').textContent = `CPU ${state.cpu}%`;
+    document.getElementById('telStatus').textContent = state.status;
+    document.getElementById('telCpu').textContent = `${state.cpu}%`;
+    document.getElementById('telOvr').textContent = state.underruns;
+    document.getElementById('telCache').textContent = state.cacheHits;
+    document.getElementById('telCount').textContent = state.presetCount;
+  }
+
+  // ── Navigation ──────────────────────────────────────────────
+  function showPage(name) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.page === name));
+    document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === `page-${name}`));
+    if (name === 'patches') renderPatches();
+    if (name === 'samples') { pullSampleMeta(); renderUserSamples(); drawWaveBig(0); drawWaveBig(1); }
+  }
+  document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => showPage(t.dataset.page)));
+  document.querySelectorAll('[data-jump]').forEach(b => b.addEventListener('click', () => showPage(b.dataset.jump)));
+  document.getElementById('patchBoxBtn').addEventListener('click', () => showPage('patches'));
+  document.querySelectorAll('.pblock').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.pblock').forEach(x => x.classList.remove('selected'));
+    b.classList.add('selected'); state.selectedBlk = b.dataset.blk; renderLower();
+  }));
+  document.querySelectorAll('.lnav').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.lnav').forEach(x => x.classList.remove('active'));
+    b.classList.add('active'); state.lowerTab = b.dataset.low; renderLower();
+  }));
+  document.getElementById('btnPrev').addEventListener('click', () => {
+    const next = (state.preset - 1 + state.presetCount) % state.presetCount;
+    sendRaw('preset', String(next)); state.preset = next; state.loading = 1; syncHeader();
+  });
+  document.getElementById('btnNext').addEventListener('click', () => {
+    const next = (state.preset + 1) % state.presetCount;
+    sendRaw('preset', String(next)); state.preset = next; state.loading = 1; syncHeader();
+  });
+  document.getElementById('btnFx').addEventListener('click', () => {
+    const next = state.params.fx_en ? 0 : 1;
+    send('fx_en', next); syncFxBtn();
+  });
+  document.getElementById('btnPanic').addEventListener('click', () => sendRaw('all_notes_off', '1'));
+  document.getElementById('skinSel').addEventListener('change', (e) => {
+    document.body.dataset.skin = e.target.value;
+    try { localStorage.setItem('vxt_skin', e.target.value); } catch {}
+  });
+  try {
+    const saved = localStorage.getItem('vxt_skin');
+    if (saved) { document.body.dataset.skin = saved; document.getElementById('skinSel').value = saved; }
+  } catch {}
+  document.getElementById('btnKbd').addEventListener('click', (e) => {
+    const f = document.getElementById('footer');
+    f.classList.toggle('hidden'); e.target.classList.toggle('on', !f.classList.contains('hidden'));
+  });
+
+  // ── Subscribe to Schwung Remote UI Live Updates ─────────────
+  if (hasBridge) {
+    // Keep parameter metadata synced with live module.json chain_params
+    if (typeof schwungRemote.getChainParams === 'function') {
+      schwungRemote.getChainParams().then(list => {
+        if (!Array.isArray(list)) return;
+        for (const p of list) {
+          if (!p || !p.key || p.key === 'preset') continue;
+          const opts = Array.isArray(p.options) ? p.options : null;
+          state.meta[p.key] = {
+            key: p.key,
+            label: p.short_name || p.name || p.key,
+            min: opts ? 0 : (p.min ?? 0),
+            max: opts ? opts.length - 1 : (p.max ?? 127),
+            def: p.default ?? 0,
+            options: opts
+          };
+          if (opts) DEF_OPTS[p.key] = opts;
+        }
+      }).catch(() => {});
+    }
+    let patchesDirty = false;
+    schwungRemote.onParamChange((params) => {
+      const pfx = comp + ':';
+      for (const [fullKey, val] of Object.entries(params)) {
+        if (!fullKey.startsWith(pfx)) continue;
+        const k = fullKey.slice(pfx.length);
+        if (k === 'preset' || k === 'patch') { state.preset = parseInt(val, 10) || 0; patchesDirty = true; }
+        else if (k === 'preset_count') {
+          const nextCnt = parseInt(val, 10) || 512;
+          if (nextCnt !== state.presetCount) { state.presetCount = nextCnt; rebuildBankTabs(); patchesDirty = true; }
+        }
+        else if (k === 'preset_name') state.presetName = val;
+        else if (k === 'bank_name') state.bankName = val;
+        else if (k === 'loading') {
+          const prev = state.loading;
+          state.loading = parseInt(val, 10) || 0;
+          if (prev && !state.loading) pullSampleMeta();
+        }
+        else if (k === 'osc1_info') { state.sampleInfo[0] = val; drawWaveBig(0); }
+        else if (k === 'osc2_info') { state.sampleInfo[1] = val; drawWaveBig(1); }
+        else if (k === 'osc1_peaks') { state.samplePeaks[0] = val; drawOscWave('osc1Svg','osc1','var(--osc1)'); drawWaveBig(0); }
+        else if (k === 'osc2_peaks') { state.samplePeaks[1] = val; drawOscWave('osc2Svg','osc2','var(--osc2)'); drawWaveBig(1); }
+        else if (k === 'user_samples') { try { state.userSamples = JSON.parse(val); renderUserSamples(); } catch {} }
+        else if (k === 'status') state.status = val;
+        else if (k === 'cpu_pct') state.cpu = val;
+        else if (k === 'underruns') state.underruns = val;
+        else if (k === 'cache_hits') state.cacheHits = val;
+        else if (k.startsWith('preset_names_')) {
+          const b = parseInt(k.slice(13), 10);
+          if (b >= 0 && b < 8) {
+            try { state.names[b] = JSON.parse(val); patchesDirty = true; } catch {}
+          }
+        } else if (state.meta[k]) {
+          state.params[k] = parseInt(val, 10) || 0;
+          refreshKey(k);
+        }
+      }
+      syncHeader();
+      if (patchesDirty && document.getElementById('page-patches').classList.contains('active')) {
+        patchesDirty = false;
+        renderPatches();
+      }
+    });
+    // Seed cached patch bank name lists (all 8 banks)
+    for (let b = 0; b < 8; b++) {
+      schwungRemote.getParam(K(`preset_names_${b}`)).then(v => {
+        if (v) { try { state.names[b] = JSON.parse(v); } catch {} }
+      }).catch(() => {});
+    }
+  }
+
+  // Initial draw
+  drawOscWave('osc1Svg', 'osc1', 'var(--osc1)');
+  drawOscWave('osc2Svg', 'osc2', 'var(--osc2)');
+  drawWaveBig(0);
+  drawWaveBig(1);
+  renderUserSamples();
+  pullSampleMeta();
+  drawFilter('c1Svg', 'c1', 'var(--cosm1)');
+  drawFilter('c2Svg', 'c2', 'var(--cosm2)');
+  drawStruct();
+  syncControls();
+  syncPath();
+  syncFxBtn();
+  syncHeader();
+  renderLower();
+  renderPatches();
+})();
+</script>
+</body>
+</html>

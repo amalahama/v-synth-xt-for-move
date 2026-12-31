@@ -1,0 +1,32 @@
+# Firmware & ROMs (Roland copyright — NEVER commit or redistribute)
+*.bin
+*.BIN
+*.zip
+*.vpw
+*.p00
+roms/
+firmware/
+banks/
+samples/
+cache/
+
+# Build & release outputs
+build*/
+dist/
+*.o
+*.so
+*.tar.gz
+test_vxt_v2
+test_vxt_v3
+test_vxt_v4
+test_vxt_fixes
+
+# Upstream checkouts & local user files
+vsynth-emu/
+vxt-esp-src/
+config.json
+secrets/
+*.wav
+*.aif
+*.aiff
+*.vxtw

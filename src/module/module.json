@@ -1,0 +1,2188 @@
+{
+  "id": "vxt",
+  "name": "V-Synth XT",
+  "abbrev": "VXT",
+  "version": "0.4.1",
+  "description": "Roland V-Synth XT emulator (vsynth-emu + Gearmulator ESP ARM64 JIT) \u2014 3-core forked engine, 512 factory patches, VariPhrase user WAV/AIFF/VPW sampler, full OLED & Web UI",
+  "author": "biggator6/vsynth-emu, dsp56300/gearmulator (Move port: VXT Move)",
+  "license": "GPL-3.0",
+  "ui": "ui.js",
+  "dsp": "dsp.so",
+  "api_version": 2,
+  "assets": [
+    {
+      "path": "roms",
+      "label": "V-Synth XT Firmware",
+      "extensions": [
+        ".bin"
+      ],
+      "description": "Unpacked files from Roland V-Synth XT System Update v2.02 (VSYNTHXTv202.zip).",
+      "files": [
+        {
+          "filename": "V-SynthXT.rom.2.bin",
+          "label": "V-Synth XT OS image (rom.2)",
+          "size": 8750477,
+          "required": true
+        },
+        {
+          "filename": "V-SynthXTDiskImage.bin.0.bin",
+          "label": "Factory Disk Image (512 patches + waves)",
+          "size": 65536000,
+          "required": false
+        }
+      ]
+    },
+    {
+      "path": "banks",
+      "label": "User Patches",
+      "extensions": [
+        ".p00"
+      ],
+      "description": "Optional user V-Synth XT .p00 patch files.",
+      "optional": true
+    },
+    {
+      "path": "samples",
+      "label": "User Samples (VariPhrase)",
+      "extensions": [
+        ".wav",
+        ".aif",
+        ".aiff",
+        ".vpw"
+      ],
+      "description": "User WAV/AIFF/VPW samples (also scans /data/UserData/UserLibrary/Samples and Recordings).",
+      "optional": true
+    }
+  ],
+  "capabilities": {
+    "audio_out": true,
+    "audio_in": false,
+    "midi_in": true,
+    "midi_out": false,
+    "aftertouch": true,
+    "default_forward_channel": 1,
+    "chainable": true,
+    "component_type": "sound_generator",
+    "forks_processes": true
+  },
+  "chain_params": [
+    {
+      "key": "preset",
+      "name": "Preset",
+      "short_name": "Patch",
+      "type": "int",
+      "min": 0,
+      "max": 511,
+      "default": 0
+    },
+    {
+      "key": "osc1_sample",
+      "name": "OSC1 Sample",
+      "short_name": "O1File",
+      "type": "filepath",
+      "root": "/data/UserData/UserLibrary",
+      "filter": ".wav",
+      "default": "",
+      "viz": {
+        "kind": "sample"
+      }
+    },
+    {
+      "key": "osc2_sample",
+      "name": "OSC2 Sample",
+      "short_name": "O2File",
+      "type": "filepath",
+      "root": "/data/UserData/UserLibrary",
+      "filter": ".wav",
+      "default": "",
+      "viz": {
+        "kind": "sample"
+      }
+    },
+    {
+      "key": "osc1_on",
+      "name": "OSC1 Sw",
+      "short_name": "O1Sw",
+      "type": "enum",
+      "default": 1,
+      "options": [
+        "Off",
+        "On"
+      ]
+    },
+    {
+      "key": "osc1_type",
+      "name": "OSC1 Type",
+      "short_name": "O1Tp",
+      "type": "enum",
+      "default": 1,
+      "options": [
+        "ANALOG",
+        "PCM",
+        "EXT IN"
+      ]
+    },
+    {
+      "key": "osc1_wave",
+      "name": "OSC1 Wave",
+      "short_name": "O1Wv",
+      "type": "enum",
+      "default": 0,
+      "options": [
+        "SAW",
+        "SQR",
+        "TRI",
+        "SIN",
+        "RMP",
+        "JNO",
+        "HQS",
+        "HQQ",
+        "NS",
+        "LAS",
+        "LAQ",
+        "SSW",
+        "FB",
+        "XMD"
+      ]
+    },
+    {
+      "key": "osc1_pitch",
+      "name": "OSC1 Pitch",
+      "short_name": "Pitch",
+      "type": "int",
+      "default": 0,
+      "min": -63,
+      "max": 63
+    },
+    {
+      "key": "osc1_coarse",
+      "name": "OSC1 Coarse",
+      "short_name": "Crs",
+      "type": "int",
+      "default": 0,
+      "min": -48,
+      "max": 48
+    },
+    {
+      "key": "osc1_fine",
+      "name": "OSC1 Fine",
+      "short_name": "Fine",
+      "type": "int",
+      "default": 0,
+      "min": -50,
+      "max": 50
+    },
+    {
+      "key": "osc1_time",
+      "name": "OSC1 Time",
+      "short_name": "Time",
+      "type": "int",
+      "default": 0,
+      "min": -63,
+      "max": 63
+    },
+    {
+      "key": "osc1_toff",
+      "name": "OSC1 T.Off",
+      "short_name": "TOff",
+      "type": "enum",
+      "default": 2,
+      "options": [
+        "BWD",
+        "ZERO",
+        "FWD"
+      ]
+    },
+    {
+      "key": "osc1_form",
+      "name": "OSC1 Formant",
+      "short_name": "Form",
+      "type": "int",
+      "default": 0,
+      "min": -63,
+      "max": 63
+    },
+    {
+      "key": "osc1_energy",
+      "name": "OSC1 Energy",
+      "short_name": "Enrg",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 127
+    },
+    {
+      "key": "osc1_lvl",
+      "name": "OSC1 Level",
+      "short_name": "Lvl",
+      "type": "int",
+      "default": 127,
+      "min": 0,
+      "max": 127
+    },
+    {
+      "key": "osc1_gain",
+      "name": "OSC1 W.Gain",
+      "short_name": "Gain",
+      "type": "int",
+      "default": 0,
+      "min": -12,
+      "max": 12
+    },
+    {
+      "key": "osc1_vari",
+      "name": "OSC1 Vari",
+      "short_name": "Vari",
+      "type": "enum",
+      "default": 1,
+      "options": [
+        "Off",
+        "On"
+      ]
+    },
+    {
+      "key": "osc1_robot",
+      "name": "OSC1 Robot",
+      "short_name": "Rob",
+      "type": "enum",
+      "default": 0,
+      "options": [
+        "Off",
+        "On"
+      ]
+    },
+    {
+      "key": "osc1_loop",
+      "name": "OSC1 Loop",
+      "short_name": "Loop",
+      "type": "enum",
+      "default": 0,
+      "options": [
+        "Off",
+        "On"
+      ]
+    },
+    {
+      "key": "osc1_sync",
+      "name": "OSC1 T.Sync",
+      "short_name": "TSyn",
+      "type": "enum",
+      "default": 0,
+      "options": [
+        "Off",
+        "On"
+      ]
+    },
+    {
+      "key": "osc1_imp",
+      "name": "OSC1 Impact",
+      "short_name": "Imp",
+      "type": "int",
+      "default": 10,
+      "min": 0,
+      "max": 40
+    },
+    {
+      "key": "osc1_pw",
+      "name": "OSC1 PW",
+      "short_name": "PW",
+      "type": "int",
+      "default": 0,
+      "min": -63,
+      "max": 63
+    },
+    {
+      "key": "osc1_fat",
+      "name": "OSC1 Fat",
+      "short_name": "Fat",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 127
+    },
+    {
+      "key": "osc1_det",
+      "name": "OSC1 Detune",
+      "short_name": "Det",
+      "type": "int",
+      "default": 0,
+      "min": -63,
+      "max": 63
+    },
+    {
+      "key": "osc1_subo",
+      "name": "OSC1 SubOct",
+      "short_name": "SubO",
+      "type": "enum",
+      "default": 0,
+      "options": [
+        "OFF",
+        "-2",
+        "-1",
+        "0"
+      ]
+    },
+    {
+      "key": "osc1_subl",
+      "name": "OSC1 SubLvl",
+      "short_name": "SubL",
+      "type": "int",
+      "default": 127,
+      "min": 0,
+      "max": 127
+    },
+    {
+      "key": "osc1_pd",
+      "name": "O1 PEnv D",
+      "short_name": "1PED",
+      "type": "int",
+      "default": 0,
+      "min": -63,
+      "max": 63
+    },
+    {
+      "key": "osc1_td",
+      "name": "O1 TEnv D",
+      "short_name": "1TED",
+      "type": "int",
+      "default": 0,
+      "min": -63,
+      "max": 63
+    },
+    {
+      "key": "osc1_fd",
+      "name": "O1 FEnv D",
+      "short_name": "1FED",
+      "type": "int",
+      "default": 0,
+      "min": -63,
+      "max": 63
+    },
+    {
+      "key": "osc1_oa",
+      "name": "O1 Amp A",
+      "short_name": "1AA",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 127,
+      "viz": {
+        "group": "osc1_aenv",
+        "role": "attack"
+      }
+    },
+    {
+      "key": "osc1_od",
+      "name": "O1 Amp D",
+      "short_name": "1AD",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 127,
+      "viz": {
+        "group": "osc1_aenv",
+        "role": "decay"
+      }
+    },
+    {
+      "key": "osc1_os",
+      "name": "O1 Amp S",
+      "short_name": "1AS",
+      "type": "int",
+      "default": 127,
+      "min": 0,
+      "max": 127,
+      "viz": {
+        "group": "osc1_aenv",
+        "role": "sustain"
+      }
+    },
+    {
+      "key": "osc1_or",
+      "name": "O1 Amp R",
+      "short_name": "1AR",
+      "type": "int",
+      "default": 127,
+      "min": 0,
+      "max": 127,
+      "viz": {
+        "group": "osc1_aenv",
+        "role": "release"
+      }
+    },
+    {
+      "key": "osc1_pa",
+      "name": "O1 P.Atk",
+      "short_name": "1PA",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 127,
+      "viz": {
+        "group": "osc1_penv",
+        "role": "attack"
+      }
+    },
+    {
+      "key": "osc1_pdc",
+      "name": "O1 P.Dcy",
+      "short_name": "1PD",
+      "type": "int",
+      "default": 64,
+      "min": 0,
+      "max": 127,
+      "viz": {
+        "group": "osc1_penv",
+        "role": "decay"
+      }
+    },
+    {
+      "key": "osc1_ps",
+      "name": "O1 P.Sus",
+      "short_name": "1PS",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 127,
+      "viz": {
+        "group": "osc1_penv",
+        "role": "sustain"
+      }
+    },
+    {
+      "key": "osc1_pr",
+      "name": "O1 P.Rel",
+      "short_name": "1PR",
+      "type": "int",
+      "default": 64,
+      "min": 0,
+      "max": 127,
+      "viz": {
+        "group": "osc1_penv",
+        "role": "release"
+      }
+    },
+    {
+      "key": "osc1_enc",
+      "name": "O1 Encode",
+      "short_name": "1Enc",
+      "type": "enum",
+      "default": 1,
+      "options": [
+        "LITE",
+        "SOLO",
+        "BACK",
+        "ENS"
+      ]
+    },
+    {
+      "key": "osc1_edep",
+      "name": "O1 EncDpt",
+      "short_name": "1Dep",
+      "type": "int",
+      "default": 64,
+      "min": 0,
+      "max": 127
+    },
+    {
+      "key": "osc1_root",
+      "name": "O1 Root",
+      "short_name": "1Key",
+      "type": "int",
+      "default": 60,
+      "min": 0,
+      "max": 127
+    },
+    {
+      "key": "osc1_play",
+      "name": "O1 Play",
+      "short_name": "1Ply",
+      "type": "enum",
+      "default": 0,
+      "options": [
+        "RETRG",
+        "LEGAT",
+        "STEP",
+        "EVENT"
+      ]
+    },
+    {
+      "key": "osc1_strt",
+      "name": "O1 Start%",
+      "short_name": "1Str",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 1000
+    },
+    {
+      "key": "osc1_lmod",
+      "name": "O1 LpMode",
+      "short_name": "1LMd",
+      "type": "enum",
+      "default": 1,
+      "options": [
+        "SHOT",
+        "FWD",
+        "ALT"
+      ]
+    },
+    {
+      "key": "osc1_lst",
+      "name": "O1 LpSt%",
+      "short_name": "1LSt",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 1000
+    },
+    {
+      "key": "osc1_len",
+      "name": "O1 LpEn%",
+      "short_name": "1LEn",
+      "type": "int",
+      "default": 1000,
+      "min": 0,
+      "max": 1000
+    },
+    {
+      "key": "osc1_bkeep",
+      "name": "O1 BtKeep",
+      "short_name": "1BKP",
+      "type": "enum",
+      "default": 1,
+      "options": [
+        "Off",
+        "On"
+      ]
+    },
+    {
+      "key": "osc1_trim",
+      "name": "O1 AutoTrim",
+      "short_name": "1Trm",
+      "type": "enum",
+      "default": 1,
+      "options": [
+        "Off",
+        "On"
+      ]
+    },
+    {
+      "key": "osc1_norm",
+      "name": "O1 Normaliz",
+      "short_name": "1Nrm",
+      "type": "enum",
+      "default": 1,
+      "options": [
+        "Off",
+        "On"
+      ]
+    },
+    {
+      "key": "osc1_lw",
+      "name": "O1 LFO W",
+      "short_name": "1LW",
+      "type": "enum",
+      "default": 0,
+      "options": [
+        "SIN",
+        "TRI",
+        "SAW",
+        "SQR",
+        "RND",
+        "TRP",
+        "S&H",
+        "CHS"
+      ]
+    },
+    {
+      "key": "osc1_lr",
+      "name": "O1 LFO R",
+      "short_name": "1LR",
+      "type": "int",
+      "default": 64,
+      "min": 0,
+      "max": 127
+    },
+    {
+      "key": "osc1_ld",
+      "name": "O1 LFO Dly",
+      "short_name": "1LD",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 127
+    },
+    {
+      "key": "osc1_lp",
+      "name": "O1 L->Pt",
+      "short_name": "1LP",
+      "type": "int",
+      "default": 0,
+      "min": -63,
+      "max": 63
+    },
+    {
+      "key": "osc1_lt",
+      "name": "O1 L->Tm",
+      "short_name": "1LT",
+      "type": "int",
+      "default": 0,
+      "min": -63,
+      "max": 63
+    },
+    {
+      "key": "osc1_lf",
+      "name": "O1 L->Fm",
+      "short_name": "1LF",
+      "type": "int",
+      "default": 0,
+      "min": -63,
+      "max": 63
+    },
+    {
+      "key": "osc1_ll",
+      "name": "O1 L->Lv",
+      "short_name": "1LL",
+      "type": "int",
+      "default": 0,
+      "min": -63,
+      "max": 63
+    },
+    {
+      "key": "osc2_on",
+      "name": "OSC2 Sw",
+      "short_name": "O2Sw",
+      "type": "enum",
+      "default": 0,
+      "options": [
+        "Off",
+        "On"
+      ]
+    },
+    {
+      "key": "osc2_type",
+      "name": "OSC2 Type",
+      "short_name": "O2Tp",
+      "type": "enum",
+      "default": 0,
+      "options": [
+        "ANALOG",
+        "PCM",
+        "EXT IN"
+      ]
+    },
+    {
+      "key": "osc2_wave",
+      "name": "OSC2 Wave",
+      "short_name": "O2Wv",
+      "type": "enum",
+      "default": 0,
+      "options": [
+        "SAW",
+        "SQR",
+        "TRI",
+        "SIN",
+        "RMP",
+        "JNO",
+        "HQS",
+        "HQQ",
+        "NS",
+        "LAS",
+        "LAQ",
+        "SSW",
+        "FB",
+        "XMD"
+      ]
+    },
+    {
+      "key": "osc2_pitch",
+      "name": "OSC2 Pitch",
+      "short_name": "Pitch",
+      "type": "int",
+      "default": 0,
+      "min": -63,
+      "max": 63
+    },
+    {
+      "key": "osc2_coarse",
+      "name": "OSC2 Coarse",
+      "short_name": "Crs",
+      "type": "int",
+      "default": 0,
+      "min": -48,
+      "max": 48
+    },
+    {
+      "key": "osc2_fine",
+      "name": "OSC2 Fine",
+      "short_name": "Fine",
+      "type": "int",
+      "default": 0,
+      "min": -50,
+      "max": 50
+    },
+    {
+      "key": "osc2_time",
+      "name": "OSC2 Time",
+      "short_name": "Time",
+      "type": "int",
+      "default": 0,
+      "min": -63,
+      "max": 63
+    },
+    {
+      "key": "osc2_toff",
+      "name": "OSC2 T.Off",
+      "short_name": "TOff",
+      "type": "enum",
+      "default": 2,
+      "options": [
+        "BWD",
+        "ZERO",
+        "FWD"
+      ]
+    },
+    {
+      "key": "osc2_form",
+      "name": "OSC2 Formant",
+      "short_name": "Form",
+      "type": "int",
+      "default": 0,
+      "min": -63,
+      "max": 63
+    },
+    {
+      "key": "osc2_energy",
+      "name": "OSC2 Energy",
+      "short_name": "Enrg",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 127
+    },
+    {
+      "key": "osc2_lvl",
+      "name": "OSC2 Level",
+      "short_name": "Lvl",
+      "type": "int",
+      "default": 127,
+      "min": 0,
+      "max": 127
+    },
+    {
+      "key": "osc2_gain",
+      "name": "OSC2 W.Gain",
+      "short_name": "Gain",
+      "type": "int",
+      "default": 0,
+      "min": -12,
+      "max": 12
+    },
+    {
+      "key": "osc2_vari",
+      "name": "OSC2 Vari",
+      "short_name": "Vari",
+      "type": "enum",
+      "default": 1,
+      "options": [
+        "Off",
+        "On"
+      ]
+    },
+    {
+      "key": "osc2_robot",
+      "name": "OSC2 Robot",
+      "short_name": "Rob",
+      "type": "enum",
+      "default": 0,
+      "options": [
+        "Off",
+        "On"
+      ]
+    },
+    {
+      "key": "osc2_loop",
+      "name": "OSC2 Loop",
+      "short_name": "Loop",
+      "type": "enum",
+      "default": 0,
+      "options": [
+        "Off",
+        "On"
+      ]
+    },
+    {
+      "key": "osc2_sync",
+      "name": "OSC2 T.Sync",
+      "short_name": "TSyn",
+      "type": "enum",
+      "default": 0,
+      "options": [
+        "Off",
+        "On"
+      ]
+    },
+    {
+      "key": "osc2_imp",
+      "name": "OSC2 Impact",
+      "short_name": "Imp",
+      "type": "int",
+      "default": 10,
+      "min": 0,
+      "max": 40
+    },
+    {
+      "key": "osc2_pw",
+      "name": "OSC2 PW",
+      "short_name": "PW",
+      "type": "int",
+      "default": 0,
+      "min": -63,
+      "max": 63
+    },
+    {
+      "key": "osc2_fat",
+      "name": "OSC2 Fat",
+      "short_name": "Fat",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 127
+    },
+    {
+      "key": "osc2_det",
+      "name": "OSC2 Detune",
+      "short_name": "Det",
+      "type": "int",
+      "default": 0,
+      "min": -63,
+      "max": 63
+    },
+    {
+      "key": "osc2_subo",
+      "name": "OSC2 SubOct",
+      "short_name": "SubO",
+      "type": "enum",
+      "default": 0,
+      "options": [
+        "OFF",
+        "-2",
+        "-1",
+        "0"
+      ]
+    },
+    {
+      "key": "osc2_subl",
+      "name": "OSC2 SubLvl",
+      "short_name": "SubL",
+      "type": "int",
+      "default": 127,
+      "min": 0,
+      "max": 127
+    },
+    {
+      "key": "osc2_pd",
+      "name": "O2 PEnv D",
+      "short_name": "2PED",
+      "type": "int",
+      "default": 0,
+      "min": -63,
+      "max": 63
+    },
+    {
+      "key": "osc2_td",
+      "name": "O2 TEnv D",
+      "short_name": "2TED",
+      "type": "int",
+      "default": 0,
+      "min": -63,
+      "max": 63
+    },
+    {
+      "key": "osc2_fd",
+      "name": "O2 FEnv D",
+      "short_name": "2FED",
+      "type": "int",
+      "default": 0,
+      "min": -63,
+      "max": 63
+    },
+    {
+      "key": "osc2_oa",
+      "name": "O2 Amp A",
+      "short_name": "2AA",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 127,
+      "viz": {
+        "group": "osc2_aenv",
+        "role": "attack"
+      }
+    },
+    {
+      "key": "osc2_od",
+      "name": "O2 Amp D",
+      "short_name": "2AD",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 127,
+      "viz": {
+        "group": "osc2_aenv",
+        "role": "decay"
+      }
+    },
+    {
+      "key": "osc2_os",
+      "name": "O2 Amp S",
+      "short_name": "2AS",
+      "type": "int",
+      "default": 127,
+      "min": 0,
+      "max": 127,
+      "viz": {
+        "group": "osc2_aenv",
+        "role": "sustain"
+      }
+    },
+    {
+      "key": "osc2_or",
+      "name": "O2 Amp R",
+      "short_name": "2AR",
+      "type": "int",
+      "default": 127,
+      "min": 0,
+      "max": 127,
+      "viz": {
+        "group": "osc2_aenv",
+        "role": "release"
+      }
+    },
+    {
+      "key": "osc2_pa",
+      "name": "O2 P.Atk",
+      "short_name": "2PA",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 127,
+      "viz": {
+        "group": "osc2_penv",
+        "role": "attack"
+      }
+    },
+    {
+      "key": "osc2_pdc",
+      "name": "O2 P.Dcy",
+      "short_name": "2PD",
+      "type": "int",
+      "default": 64,
+      "min": 0,
+      "max": 127,
+      "viz": {
+        "group": "osc2_penv",
+        "role": "decay"
+      }
+    },
+    {
+      "key": "osc2_ps",
+      "name": "O2 P.Sus",
+      "short_name": "2PS",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 127,
+      "viz": {
+        "group": "osc2_penv",
+        "role": "sustain"
+      }
+    },
+    {
+      "key": "osc2_pr",
+      "name": "O2 P.Rel",
+      "short_name": "2PR",
+      "type": "int",
+      "default": 64,
+      "min": 0,
+      "max": 127,
+      "viz": {
+        "group": "osc2_penv",
+        "role": "release"
+      }
+    },
+    {
+      "key": "osc2_enc",
+      "name": "O2 Encode",
+      "short_name": "2Enc",
+      "type": "enum",
+      "default": 1,
+      "options": [
+        "LITE",
+        "SOLO",
+        "BACK",
+        "ENS"
+      ]
+    },
+    {
+      "key": "osc2_edep",
+      "name": "O2 EncDpt",
+      "short_name": "2Dep",
+      "type": "int",
+      "default": 64,
+      "min": 0,
+      "max": 127
+    },
+    {
+      "key": "osc2_root",
+      "name": "O2 Root",
+      "short_name": "2Key",
+      "type": "int",
+      "default": 60,
+      "min": 0,
+      "max": 127
+    },
+    {
+      "key": "osc2_play",
+      "name": "O2 Play",
+      "short_name": "2Ply",
+      "type": "enum",
+      "default": 0,
+      "options": [
+        "RETRG",
+        "LEGAT",
+        "STEP",
+        "EVENT"
+      ]
+    },
+    {
+      "key": "osc2_strt",
+      "name": "O2 Start%",
+      "short_name": "2Str",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 1000
+    },
+    {
+      "key": "osc2_lmod",
+      "name": "O2 LpMode",
+      "short_name": "2LMd",
+      "type": "enum",
+      "default": 1,
+      "options": [
+        "SHOT",
+        "FWD",
+        "ALT"
+      ]
+    },
+    {
+      "key": "osc2_lst",
+      "name": "O2 LpSt%",
+      "short_name": "2LSt",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 1000
+    },
+    {
+      "key": "osc2_len",
+      "name": "O2 LpEn%",
+      "short_name": "2LEn",
+      "type": "int",
+      "default": 1000,
+      "min": 0,
+      "max": 1000
+    },
+    {
+      "key": "osc2_bkeep",
+      "name": "O2 BtKeep",
+      "short_name": "2BKP",
+      "type": "enum",
+      "default": 1,
+      "options": [
+        "Off",
+        "On"
+      ]
+    },
+    {
+      "key": "osc2_trim",
+      "name": "O2 AutoTrim",
+      "short_name": "2Trm",
+      "type": "enum",
+      "default": 1,
+      "options": [
+        "Off",
+        "On"
+      ]
+    },
+    {
+      "key": "osc2_norm",
+      "name": "O2 Normaliz",
+      "short_name": "2Nrm",
+      "type": "enum",
+      "default": 1,
+      "options": [
+        "Off",
+        "On"
+      ]
+    },
+    {
+      "key": "osc2_lw",
+      "name": "O2 LFO W",
+      "short_name": "2LW",
+      "type": "enum",
+      "default": 0,
+      "options": [
+        "SIN",
+        "TRI",
+        "SAW",
+        "SQR",
+        "RND",
+        "TRP",
+        "S&H",
+        "CHS"
+      ]
+    },
+    {
+      "key": "osc2_lr",
+      "name": "O2 LFO R",
+      "short_name": "2LR",
+      "type": "int",
+      "default": 64,
+      "min": 0,
+      "max": 127
+    },
+    {
+      "key": "osc2_ld",
+      "name": "O2 LFO Dly",
+      "short_name": "2LD",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 127
+    },
+    {
+      "key": "osc2_lp",
+      "name": "O2 L->Pt",
+      "short_name": "2LP",
+      "type": "int",
+      "default": 0,
+      "min": -63,
+      "max": 63
+    },
+    {
+      "key": "osc2_lt",
+      "name": "O2 L->Tm",
+      "short_name": "2LT",
+      "type": "int",
+      "default": 0,
+      "min": -63,
+      "max": 63
+    },
+    {
+      "key": "osc2_lf",
+      "name": "O2 L->Fm",
+      "short_name": "2LF",
+      "type": "int",
+      "default": 0,
+      "min": -63,
+      "max": 63
+    },
+    {
+      "key": "osc2_ll",
+      "name": "O2 L->Lv",
+      "short_name": "2LL",
+      "type": "int",
+      "default": 0,
+      "min": -63,
+      "max": 63
+    },
+    {
+      "key": "struct",
+      "name": "Structure",
+      "short_name": "Strct",
+      "type": "enum",
+      "default": 0,
+      "options": [
+        "Type1",
+        "Type2",
+        "Type3"
+      ]
+    },
+    {
+      "key": "mod_on",
+      "name": "MOD Sw",
+      "short_name": "MSw",
+      "type": "enum",
+      "default": 0,
+      "options": [
+        "Off",
+        "On"
+      ]
+    },
+    {
+      "key": "mod_type",
+      "name": "MOD Type",
+      "short_name": "MTp",
+      "type": "enum",
+      "default": 0,
+      "options": [
+        "MIX",
+        "RING",
+        "FM",
+        "ENVR",
+        "SYNC"
+      ]
+    },
+    {
+      "key": "mod_lvl",
+      "name": "MOD Level",
+      "short_name": "MLvl",
+      "type": "int",
+      "default": 127,
+      "min": 0,
+      "max": 127
+    },
+    {
+      "key": "mod_atk",
+      "name": "MOD Atk",
+      "short_name": "MAtk",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 127
+    },
+    {
+      "key": "mod_rel",
+      "name": "MOD Rel",
+      "short_name": "MRel",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 127
+    },
+    {
+      "key": "c1_on",
+      "name": "COSM1 Sw",
+      "short_name": "C1Sw",
+      "type": "enum",
+      "default": 0,
+      "options": [
+        "Off",
+        "On"
+      ]
+    },
+    {
+      "key": "c1_type",
+      "name": "COSM1 Type",
+      "short_name": "C1Tp",
+      "type": "enum",
+      "default": 0,
+      "options": [
+        "TVF",
+        "DynTVF",
+        "DualF",
+        "TBF",
+        "Comb",
+        "SBF1",
+        "SBF2",
+        "Res",
+        "FreqS",
+        "LoFi",
+        "Comp",
+        "Lim",
+        "WShp",
+        "OD/DS",
+        "Amp",
+        "Spk"
+      ]
+    },
+    {
+      "key": "c1_flt",
+      "name": "C1 Filter",
+      "short_name": "Flt",
+      "type": "enum",
+      "default": 5,
+      "options": [
+        "LP24",
+        "BP24",
+        "HP24",
+        "NT24",
+        "PK24",
+        "LP12",
+        "BP12",
+        "HP12",
+        "NT12",
+        "PK12",
+        "LP6",
+        "HP6"
+      ],
+      "viz": {
+        "group": "c1_flt",
+        "role": "mode"
+      }
+    },
+    {
+      "key": "c1_cut",
+      "name": "C1 Cutoff",
+      "short_name": "Cut",
+      "type": "int",
+      "default": 127,
+      "min": 0,
+      "max": 127,
+      "viz": {
+        "group": "c1_flt",
+        "role": "cutoff"
+      }
+    },
+    {
+      "key": "c1_res",
+      "name": "C1 Reso",
+      "short_name": "Res",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 127,
+      "viz": {
+        "group": "c1_flt",
+        "role": "resonance"
+      }
+    },
+    {
+      "key": "c1_kf",
+      "name": "C1 KF",
+      "short_name": "KF",
+      "type": "int",
+      "default": 0,
+      "min": -200,
+      "max": 200
+    },
+    {
+      "key": "c1_ce",
+      "name": "C1 CutEnv",
+      "short_name": "C1CE",
+      "type": "int",
+      "default": 0,
+      "min": -63,
+      "max": 63
+    },
+    {
+      "key": "c1_cl",
+      "name": "C1 CutLFO",
+      "short_name": "C1CL",
+      "type": "int",
+      "default": 0,
+      "min": -63,
+      "max": 63
+    },
+    {
+      "key": "c1_re",
+      "name": "C1 ResEnv",
+      "short_name": "C1RE",
+      "type": "int",
+      "default": 0,
+      "min": -63,
+      "max": 63
+    },
+    {
+      "key": "c1_rl",
+      "name": "C1 ResLFO",
+      "short_name": "C1RL",
+      "type": "int",
+      "default": 0,
+      "min": -63,
+      "max": 63
+    },
+    {
+      "key": "c1_drv",
+      "name": "C1 Drive",
+      "short_name": "Drv",
+      "type": "int",
+      "default": 127,
+      "min": 0,
+      "max": 127
+    },
+    {
+      "key": "c1_tone",
+      "name": "C1 Tone",
+      "short_name": "Tone",
+      "type": "int",
+      "default": 127,
+      "min": 0,
+      "max": 127
+    },
+    {
+      "key": "c1_lbit",
+      "name": "C1 BitDn",
+      "short_name": "Bit",
+      "type": "int",
+      "default": 10,
+      "min": 0,
+      "max": 15
+    },
+    {
+      "key": "c1_lrat",
+      "name": "C1 RateDn",
+      "short_name": "Rate",
+      "type": "int",
+      "default": 4,
+      "min": 0,
+      "max": 5
+    },
+    {
+      "key": "c1_ea",
+      "name": "C1 EnvA",
+      "short_name": "C1A",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 127,
+      "viz": {
+        "group": "c1_env",
+        "role": "attack"
+      }
+    },
+    {
+      "key": "c1_ed",
+      "name": "C1 EnvD",
+      "short_name": "C1D",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 127,
+      "viz": {
+        "group": "c1_env",
+        "role": "decay"
+      }
+    },
+    {
+      "key": "c1_es",
+      "name": "C1 EnvS",
+      "short_name": "C1S",
+      "type": "int",
+      "default": 127,
+      "min": 0,
+      "max": 127,
+      "viz": {
+        "group": "c1_env",
+        "role": "sustain"
+      }
+    },
+    {
+      "key": "c1_er",
+      "name": "C1 EnvR",
+      "short_name": "C1R",
+      "type": "int",
+      "default": 127,
+      "min": 0,
+      "max": 127,
+      "viz": {
+        "group": "c1_env",
+        "role": "release"
+      }
+    },
+    {
+      "key": "c1_lw",
+      "name": "C1 LFO W",
+      "short_name": "C1LW",
+      "type": "enum",
+      "default": 1,
+      "options": [
+        "SIN",
+        "TRI",
+        "SAW",
+        "SQR",
+        "RND",
+        "TRP",
+        "S&H",
+        "CHS"
+      ]
+    },
+    {
+      "key": "c1_lr",
+      "name": "C1 LFO R",
+      "short_name": "C1LR",
+      "type": "int",
+      "default": 98,
+      "min": 0,
+      "max": 127
+    },
+    {
+      "key": "c2_on",
+      "name": "COSM2 Sw",
+      "short_name": "C2Sw",
+      "type": "enum",
+      "default": 0,
+      "options": [
+        "Off",
+        "On"
+      ]
+    },
+    {
+      "key": "c2_type",
+      "name": "COSM2 Type",
+      "short_name": "C2Tp",
+      "type": "enum",
+      "default": 0,
+      "options": [
+        "TVF",
+        "DynTVF",
+        "DualF",
+        "TBF",
+        "Comb",
+        "SBF1",
+        "SBF2",
+        "Res",
+        "FreqS",
+        "LoFi",
+        "Comp",
+        "Lim",
+        "WShp",
+        "OD/DS",
+        "Amp",
+        "Spk"
+      ]
+    },
+    {
+      "key": "c2_flt",
+      "name": "C2 Filter",
+      "short_name": "Flt",
+      "type": "enum",
+      "default": 5,
+      "options": [
+        "LP24",
+        "BP24",
+        "HP24",
+        "NT24",
+        "PK24",
+        "LP12",
+        "BP12",
+        "HP12",
+        "NT12",
+        "PK12",
+        "LP6",
+        "HP6"
+      ],
+      "viz": {
+        "group": "c2_flt",
+        "role": "mode"
+      }
+    },
+    {
+      "key": "c2_cut",
+      "name": "C2 Cutoff",
+      "short_name": "Cut",
+      "type": "int",
+      "default": 127,
+      "min": 0,
+      "max": 127,
+      "viz": {
+        "group": "c2_flt",
+        "role": "cutoff"
+      }
+    },
+    {
+      "key": "c2_res",
+      "name": "C2 Reso",
+      "short_name": "Res",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 127,
+      "viz": {
+        "group": "c2_flt",
+        "role": "resonance"
+      }
+    },
+    {
+      "key": "c2_kf",
+      "name": "C2 KF",
+      "short_name": "KF",
+      "type": "int",
+      "default": 0,
+      "min": -200,
+      "max": 200
+    },
+    {
+      "key": "c2_ce",
+      "name": "C2 CutEnv",
+      "short_name": "C2CE",
+      "type": "int",
+      "default": 0,
+      "min": -63,
+      "max": 63
+    },
+    {
+      "key": "c2_cl",
+      "name": "C2 CutLFO",
+      "short_name": "C2CL",
+      "type": "int",
+      "default": 0,
+      "min": -63,
+      "max": 63
+    },
+    {
+      "key": "c2_re",
+      "name": "C2 ResEnv",
+      "short_name": "C2RE",
+      "type": "int",
+      "default": 0,
+      "min": -63,
+      "max": 63
+    },
+    {
+      "key": "c2_rl",
+      "name": "C2 ResLFO",
+      "short_name": "C2RL",
+      "type": "int",
+      "default": 0,
+      "min": -63,
+      "max": 63
+    },
+    {
+      "key": "c2_drv",
+      "name": "C2 Drive",
+      "short_name": "Drv",
+      "type": "int",
+      "default": 127,
+      "min": 0,
+      "max": 127
+    },
+    {
+      "key": "c2_tone",
+      "name": "C2 Tone",
+      "short_name": "Tone",
+      "type": "int",
+      "default": 127,
+      "min": 0,
+      "max": 127
+    },
+    {
+      "key": "c2_lbit",
+      "name": "C2 BitDn",
+      "short_name": "Bit",
+      "type": "int",
+      "default": 10,
+      "min": 0,
+      "max": 15
+    },
+    {
+      "key": "c2_lrat",
+      "name": "C2 RateDn",
+      "short_name": "Rate",
+      "type": "int",
+      "default": 4,
+      "min": 0,
+      "max": 5
+    },
+    {
+      "key": "c2_ea",
+      "name": "C2 EnvA",
+      "short_name": "C2A",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 127,
+      "viz": {
+        "group": "c2_env",
+        "role": "attack"
+      }
+    },
+    {
+      "key": "c2_ed",
+      "name": "C2 EnvD",
+      "short_name": "C2D",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 127,
+      "viz": {
+        "group": "c2_env",
+        "role": "decay"
+      }
+    },
+    {
+      "key": "c2_es",
+      "name": "C2 EnvS",
+      "short_name": "C2S",
+      "type": "int",
+      "default": 127,
+      "min": 0,
+      "max": 127,
+      "viz": {
+        "group": "c2_env",
+        "role": "sustain"
+      }
+    },
+    {
+      "key": "c2_er",
+      "name": "C2 EnvR",
+      "short_name": "C2R",
+      "type": "int",
+      "default": 127,
+      "min": 0,
+      "max": 127,
+      "viz": {
+        "group": "c2_env",
+        "role": "release"
+      }
+    },
+    {
+      "key": "c2_lw",
+      "name": "C2 LFO W",
+      "short_name": "C2LW",
+      "type": "enum",
+      "default": 1,
+      "options": [
+        "SIN",
+        "TRI",
+        "SAW",
+        "SQR",
+        "RND",
+        "TRP",
+        "S&H",
+        "CHS"
+      ]
+    },
+    {
+      "key": "c2_lr",
+      "name": "C2 LFO R",
+      "short_name": "C2LR",
+      "type": "int",
+      "default": 98,
+      "min": 0,
+      "max": 127
+    },
+    {
+      "key": "tva_on",
+      "name": "TVA Sw",
+      "short_name": "TSw",
+      "type": "enum",
+      "default": 0,
+      "options": [
+        "Off",
+        "On"
+      ]
+    },
+    {
+      "key": "atk",
+      "name": "Amp Attack",
+      "short_name": "Atk",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 127,
+      "viz": {
+        "group": "tva_env",
+        "role": "attack"
+      }
+    },
+    {
+      "key": "dcy",
+      "name": "Amp Decay",
+      "short_name": "Dcy",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 127,
+      "viz": {
+        "group": "tva_env",
+        "role": "decay"
+      }
+    },
+    {
+      "key": "sus",
+      "name": "Amp Sustain",
+      "short_name": "Sus",
+      "type": "int",
+      "default": 127,
+      "min": 0,
+      "max": 127,
+      "viz": {
+        "group": "tva_env",
+        "role": "sustain"
+      }
+    },
+    {
+      "key": "rel",
+      "name": "Amp Release",
+      "short_name": "Rel",
+      "type": "int",
+      "default": 16,
+      "min": 0,
+      "max": 127,
+      "viz": {
+        "group": "tva_env",
+        "role": "release"
+      }
+    },
+    {
+      "key": "vol",
+      "name": "TVA Level",
+      "short_name": "Vol",
+      "type": "int",
+      "default": 127,
+      "min": 0,
+      "max": 127,
+      "viz": {
+        "kind": "fader"
+      }
+    },
+    {
+      "key": "pan",
+      "name": "TVA Pan",
+      "short_name": "Pan",
+      "type": "int",
+      "default": 64,
+      "min": 0,
+      "max": 127
+    },
+    {
+      "key": "tlfo",
+      "name": "TVA LFO D",
+      "short_name": "TLfo",
+      "type": "int",
+      "default": 0,
+      "min": -63,
+      "max": 63
+    },
+    {
+      "key": "l5_w",
+      "name": "LFO5 Wave",
+      "short_name": "L5W",
+      "type": "enum",
+      "default": 1,
+      "options": [
+        "SIN",
+        "TRI",
+        "SAW",
+        "SQR",
+        "RND",
+        "TRP",
+        "S&H",
+        "CHS"
+      ]
+    },
+    {
+      "key": "l5_r",
+      "name": "LFO5 Rate",
+      "short_name": "L5R",
+      "type": "int",
+      "default": 98,
+      "min": 0,
+      "max": 127
+    },
+    {
+      "key": "mono",
+      "name": "Mono/Poly",
+      "short_name": "Mono",
+      "type": "enum",
+      "default": 0,
+      "options": [
+        "POLY",
+        "MONO"
+      ]
+    },
+    {
+      "key": "leg",
+      "name": "Legato",
+      "short_name": "Leg",
+      "type": "enum",
+      "default": 1,
+      "options": [
+        "Off",
+        "On"
+      ]
+    },
+    {
+      "key": "oct",
+      "name": "Octave",
+      "short_name": "Oct",
+      "type": "int",
+      "default": 0,
+      "min": -3,
+      "max": 3
+    },
+    {
+      "key": "prta_on",
+      "name": "Porta Sw",
+      "short_name": "Prta",
+      "type": "enum",
+      "default": 0,
+      "options": [
+        "Off",
+        "On"
+      ]
+    },
+    {
+      "key": "prta_t",
+      "name": "Porta Time",
+      "short_name": "PTm",
+      "type": "int",
+      "default": 20,
+      "min": 0,
+      "max": 127
+    },
+    {
+      "key": "bend_u",
+      "name": "Bend Up",
+      "short_name": "BndU",
+      "type": "int",
+      "default": 2,
+      "min": 0,
+      "max": 48
+    },
+    {
+      "key": "bend_d",
+      "name": "Bend Down",
+      "short_name": "BndD",
+      "type": "int",
+      "default": 2,
+      "min": 0,
+      "max": 48
+    },
+    {
+      "key": "p_crs",
+      "name": "Patch Crs",
+      "short_name": "PCrs",
+      "type": "int",
+      "default": 0,
+      "min": -48,
+      "max": 48
+    },
+    {
+      "key": "p_fin",
+      "name": "Patch Fine",
+      "short_name": "PFin",
+      "type": "int",
+      "default": 0,
+      "min": -50,
+      "max": 50
+    },
+    {
+      "key": "tempo",
+      "name": "Tempo x10",
+      "short_name": "BPM",
+      "type": "int",
+      "default": 1200,
+      "min": 200,
+      "max": 2500
+    },
+    {
+      "key": "fx_en",
+      "name": "ESP4 FX",
+      "short_name": "FX",
+      "type": "enum",
+      "default": 1,
+      "options": [
+        "Off",
+        "On"
+      ],
+      "viz": {
+        "kind": "switch",
+        "extra_keys": [
+          "preset_names_4",
+          "preset_names_5",
+          "preset_names_6",
+          "preset_names_7"
+        ]
+      }
+    },
+    {
+      "key": "mfx",
+      "name": "MFX Send",
+      "short_name": "MFX",
+      "type": "int",
+      "default": 127,
+      "min": 0,
+      "max": 127,
+      "viz": {
+        "kind": "fader",
+        "extra_keys": [
+          "loading",
+          "status",
+          "cpu_pct",
+          "underruns"
+        ]
+      }
+    },
+    {
+      "key": "cho",
+      "name": "Chorus Send",
+      "short_name": "Cho",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 127,
+      "viz": {
+        "kind": "fader",
+        "extra_keys": [
+          "cache_hits",
+          "preset_count",
+          "preset_name",
+          "bank_name"
+        ]
+      }
+    },
+    {
+      "key": "rev",
+      "name": "Reverb Send",
+      "short_name": "Rev",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 127,
+      "viz": {
+        "kind": "fader",
+        "extra_keys": [
+          "preset_names_0",
+          "preset_names_1",
+          "preset_names_2",
+          "preset_names_3"
+        ]
+      }
+    },
+    {
+      "key": "trip_x",
+      "name": "TimeTrip X",
+      "short_name": "TTX",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 127
+    },
+    {
+      "key": "trip_y",
+      "name": "TimeTrip Y",
+      "short_name": "TTY",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 127
+    },
+    {
+      "key": "trip_k",
+      "name": "Trip Knob",
+      "short_name": "TTK",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 127
+    },
+    {
+      "key": "arp_on",
+      "name": "Arp Sw",
+      "short_name": "Arp",
+      "type": "enum",
+      "default": 0,
+      "options": [
+        "Off",
+        "On"
+      ]
+    },
+    {
+      "key": "arp_hold",
+      "name": "Arp Hold",
+      "short_name": "Hold",
+      "type": "enum",
+      "default": 0,
+      "options": [
+        "Off",
+        "On"
+      ]
+    },
+    {
+      "key": "arp_mt",
+      "name": "Arp Motif",
+      "short_name": "Motf",
+      "type": "enum",
+      "default": 0,
+      "options": [
+        "UP",
+        "DOWN",
+        "U&D",
+        "RND",
+        "ORD",
+        "RHY",
+        "PHR",
+        "AUTO"
+      ]
+    },
+    {
+      "key": "arp_g",
+      "name": "Arp Grid",
+      "short_name": "Grid",
+      "type": "enum",
+      "default": 3,
+      "options": [
+        "1/4",
+        "1/8",
+        "1/8T",
+        "1/16",
+        "1/16T",
+        "1/32"
+      ]
+    },
+    {
+      "key": "arp_o",
+      "name": "Arp Oct",
+      "short_name": "AOct",
+      "type": "int",
+      "default": 0,
+      "min": -3,
+      "max": 3
+    },
+    {
+      "key": "arp_dur",
+      "name": "Arp Dur",
+      "short_name": "Dur",
+      "type": "int",
+      "default": 100,
+      "min": 0,
+      "max": 100
+    },
+    {
+      "key": "arp_shf",
+      "name": "Arp Shuf",
+      "short_name": "Shuf",
+      "type": "int",
+      "default": 50,
+      "min": 0,
+      "max": 100
+    },
+    {
+      "key": "arp_end",
+      "name": "Arp End",
+      "short_name": "End",
+      "type": "int",
+      "default": 31,
+      "min": 0,
+      "max": 31
+    },
+    {
+      "key": "msm_on",
+      "name": "MSM Sw",
+      "short_name": "MSM",
+      "type": "enum",
+      "default": 0,
+      "options": [
+        "Off",
+        "On"
+      ]
+    },
+    {
+      "key": "msm_syn",
+      "name": "MSM Sync",
+      "short_name": "MSyn",
+      "type": "enum",
+      "default": 1,
+      "options": [
+        "OFF",
+        "PART",
+        "VOICE"
+      ]
+    }
+  ]
+}

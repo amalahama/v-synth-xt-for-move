@@ -1,0 +1,25 @@
+{
+  "title": "V-Synth XT Help",
+  "sections": [
+    {
+      "heading": "Overview",
+      "body": "Roland V-Synth XT emulator running natively on Ableton Move across cores 0-2 (core 3 stays reserved for Move SPI audio/UI). Combines vsynth-emu C++20 synthesis with the Gearmulator/asmjit ARM64 JIT ESP4 effects engine."
+    },
+    {
+      "heading": "Controls & Presets",
+      "body": "Turn the main jog wheel or press Left/Right to browse all 512 factory patches. Hold Shift + Left/Right to jump between Banks A-D (and optional User 1-4 .p00 banks). Press Up/Down to shift octave. For smooth pad legato, set Voice & Tune -> Mono = MONO and Leg = On (or Samples / Wave -> Play = LEGAT)."
+    },
+    {
+      "heading": "VariPhrase User Samples",
+      "body": "Open Samples / Wave on the OLED or the SAMPLES tab in the Remote Web UI to load WAV (8/16/24/32-bit PCM or Float32), AIFF/AIFC, or native V-Synth .vpw files from /data/UserData/UserLibrary/Samples or Recordings. Supports LITE, SOLO, BACK, and ENS encoding, Auto-Trim, Peak Normalize, Truncate, VariPhrase event editing (+EV/-EV), and saving V-Synth-tagged .wav files to Samples/VXT/."
+    },
+    {
+      "heading": "Remote Web UI",
+      "body": "Open http://move.local:7700/remote-ui to access the full Design D interface: Signal Path & Structure 1-3 diagram, Time Trip X/Y pad, OSC 1 & 2 with live waveforms, COSM 1 & 2 filter plots, Modulation/FX/Play pages, searchable 512-patch browser, playable C2-C5 keyboard, and SAMPLES wave/event editor."
+    },
+    {
+      "heading": "Required Firmware",
+      "body": "Place V-SynthXT.rom.2.bin (required) and V-SynthXTDiskImage.bin.0.bin (optional, enables all 512 factory patches and preset waves) from your own Roland V-Synth XT System Update v2.02 inside the module's roms/ folder. No Roland IP is included."
+    }
+  ]
+}
