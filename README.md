@@ -1,5 +1,7 @@
 # V-Synth XT for Move
 
+[![Donate with PayPal](https://img.shields.io/badge/Donate-PayPal-00457C.svg?style=for-the-badge&logo=paypal&logoColor=white)](https://paypal.me/amalahama)
+
 <p align="center">
   <img src="docs/v-synth-xt.jpg" alt="Roland V-Synth XT" width="760">
 </p>
@@ -147,6 +149,14 @@ Cross-compilation uses **Zig** (`aarch64-linux-gnu.2.28`, `-mcpu=cortex_a72`, `-
 - VC-2 Vocal Designer companion module (using `rom.4`)
 - Per-zone editing & detailed `XtFxCatalog` FX parameter controls in the Web UI
 - Live audio-input sampling companion
+
+---
+
+## Support & Donations
+
+If you enjoy **V-Synth XT for Move** and would like to support ongoing development, bug fixes, and future releases, donations are greatly appreciated:
+
+[![Donate with PayPal](https://img.shields.io/badge/Donate-PayPal-00457C.svg?style=for-the-badge&logo=paypal&logoColor=white)](https://paypal.me/amalahama)
 
 ---
 
